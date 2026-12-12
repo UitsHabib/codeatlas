@@ -28,11 +28,11 @@ export function ProviderSelect({ className = "" }: { className?: string }) {
   const { providers, cli, setCli } = useProvider();
   if (!providers.length) return null;
   return (
-    <label className={`flex items-center gap-1.5 text-xs text-subtle ${className}`}>AI
+    <div className={className}>
       <select aria-label="AI provider" value={cli} onChange={(e) => setCli(e.target.value)}
         className="min-h-10 rounded-control border border-line-strong bg-surface px-2 text-sm text-ink">
         {providers.map((p) => <option key={p.key} value={p.key}>{p.name}{p.available ? "" : " (not found)"}</option>)}
       </select>
-    </label>
+    </div>
   );
 }

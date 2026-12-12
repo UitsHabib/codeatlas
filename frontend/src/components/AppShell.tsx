@@ -10,12 +10,12 @@ function ProviderControls() {
   return (
     <div className="flex items-center gap-2">
       {providers.length > 0 && (
-        <label className="hidden items-center gap-1.5 text-xs text-subtle sm:flex">AI
+        <div className="hidden sm:block">
           <select aria-label="AI provider" value={cli} onChange={(e) => setCli(e.target.value)}
             className="min-h-8 rounded-control border border-line-strong bg-surface px-2 text-[13px] text-ink">
             {providers.map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
           </select>
-        </label>
+        </div>
       )}
       <button type="button" onClick={() => setOpen(true)}
         className="min-h-8 rounded-control border border-line-strong bg-surface px-3 text-[13px] font-semibold text-body hover:bg-slate-50">
