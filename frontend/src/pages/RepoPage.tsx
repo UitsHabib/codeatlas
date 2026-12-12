@@ -3,7 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { api, Component, ErResult, Scan, TableRow } from "../api";
 import { DiagramViewer } from "../DiagramViewer";
 import { useToast } from "../components/Toast";
-import { Button, CARD, EmptyState, FIELD, HEADING, Icon, KindChip, MultiSelect, PageHeader, ProgressBar, Skeleton, StatusBadge } from "../components/ui";
+import { Button, CARD, EmptyState, FIELD, formatUsage, HEADING, Icon, KindChip, MultiSelect, PageHeader, ProgressBar, Skeleton, StatusBadge } from "../components/ui";
+import { CostPanel } from "../components/CostPanel";
 import { ProviderSelect, useProvider } from "../components/ProviderContext";
 import { usePoll } from "../usePoll";
 
@@ -64,6 +65,7 @@ export default function RepoPage() {
       {tab === "entry" && <EntryPoints repoId={id} refreshKey={last?.status ?? ""} />}
       {tab === "db" && <Database repoId={id} refreshKey={last?.status ?? ""} />}
       {tab === "scans" && <ScanList scans={scans} />}
+      <CostPanel load={() => api.repoCost(id)} refreshKey={`${last?.status}${last?.batches_done}`} title="AI usage · this repository" />
     </div>
   );
 }
@@ -211,7 +213,7 @@ function ScanList({ scans }: { scans: Scan[] }) {
     <div className="flex flex-col gap-3">
       {scans.map((s) => (
         <div key={s.id} className={`${CARD} p-4 text-sm`}>
-          <div className="flex items-center justify-between"><b>#{s.id} · {s.mode}</b><StatusBadge status={s.status} /></div>
+          <div className="flex items-center justify-between"><b>#{s.id} · {s.mode}</b><span className="flex items-center gap-2">{formatUsage(s.usage) && <span className="text-xs tabular-nums text-muted">{formatUsage(s.usage)}</span>}<StatusBadge status={s.status} /></span></div>
           <div className="mt-1.5 text-xs text-muted">
             {new Date(s.started_at).toLocaleString()} · {s.commit_sha?.slice(0, 8) ?? "no git"} · {s.files_changed} files analysed of {s.files_candidate} candidates ({s.files_total} total) · {s.batches_done}/{s.batches_total} batches
           </div>

@@ -48,7 +48,7 @@ def repo(tmp_path):
 def api(monkeypatch):
     calls = []
 
-    async def fake(prompt, cwd, cli=None, model=None):
+    async def fake(prompt, cwd, cli=None, model=None, ctx=None):
         calls.append(prompt)
         return FLOW if "tracing one entry point" in prompt else DISCOVERY
 

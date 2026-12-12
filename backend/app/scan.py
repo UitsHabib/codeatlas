@@ -9,7 +9,7 @@ from pathlib import Path
 
 from sqlalchemy import delete, select
 
-from . import discovery, llm, scanner
+from . import discovery, llm, scanner, usage
 from .config import settings
 from .db import SessionLocal
 from .models import Component, DbTable, Repository, Scan, SourceFile, now
@@ -79,12 +79,13 @@ def _apply(s, repo_id: int, scan_id: int, files: list[str], found: discovery.Fou
     return len(found.components), len(found.tables)
 
 
-async def _analyse_batch(repo: Path, batch: list[scanner.FileInfo], cli: str | None, model: str | None) -> discovery.Found:
+async def _analyse_batch(repo: Path, batch: list[scanner.FileInfo], cli: str | None, model: str | None,
+                         ctx: usage.UsageCtx | None = None) -> discovery.Found:
     paths = [f.path for f in batch]
     last: Exception | None = None
-    for _ in range(2):
+    for attempt in range(1, 3):
         try:
-            reply = await llm.ask_json(discovery.build_prompt(paths), repo, cli, model)
+            reply = await llm.ask_json(discovery.build_prompt(paths), repo, cli, model, ctx=ctx and ctx.at(f"{ctx.step} · try {attempt}"))
             return discovery.parse(reply, set(paths))
         except llm.LlmError as e:
             last = e
@@ -148,7 +149,7 @@ async def _run(scan_id: int) -> None:
     async def one(i: int, batch: list[scanner.FileInfo]) -> None:
         paths = [f.path for f in batch]
         try:
-            found = await _analyse_batch(root, batch, cli, model)
+            found = await _analyse_batch(root, batch, cli, model, usage.UsageCtx(repo_id, f"Scan #{scan_id}", scan_id=scan_id).at(f"batch {i + 1}"))
             err = None
         except llm.LlmError as e:
             found, err = None, str(e)[:1000]

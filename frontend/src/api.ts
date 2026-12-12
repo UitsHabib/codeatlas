@@ -1,11 +1,31 @@
+export type UsageSummary = {
+  usd: number | null; aic: number | null; premium_requests: number | null; output_tokens: number | null;
+  has_rows: boolean; incomplete: boolean;
+};
+export type CostCall = {
+  n: number; step: string | null; cli: string; model: string; cost_usd: number | null; aic: number | null;
+  premium_requests: number | null; input_tokens: number | null; output_tokens: number | null; status: string; usage_source: string;
+};
+export type CostByModel = {
+  cli: string; model: string; cost_usd: number | null; aic: number | null; premium_requests: number | null;
+  input_tokens: number | null; output_tokens: number | null; calls: number; incomplete: boolean;
+};
+export type CostData = {
+  totals: {
+    claude: { cost_usd: number | null; input_tokens: number | null; output_tokens: number | null; cache_read_tokens: number | null; cache_write_tokens: number | null; calls: number };
+    copilot: { aic: number | null; premium_requests: number | null; output_tokens: number | null; calls: number };
+  };
+  by_session: { label: string; calls: CostCall[] }[]; by_model: CostByModel[]; incomplete: boolean; has_rows: boolean;
+};
 export type Scan = {
+  usage?: UsageSummary | null;
   id: number; repo_id: number; mode: string; status: string; commit_sha: string | null; files_total: number;
   files_candidate: number; files_changed: number; batches_total: number; batches_done: number;
   components_found: number; tables_found: number; errors: { batch: number | null; error: string; files?: string[] }[];
   started_at: string; finished_at: string | null;
 };
 export type Repo = {
-  id: number; name: string; path: string; exists: boolean; components: number; tables: number; last_scan: Scan | null;
+  id: number; name: string; path: string; exists: boolean; components: number; tables: number; last_scan: Scan | null; usage: UsageSummary | null;
 };
 export type DiagramState = {
   id: number; status: "pending" | "ready" | "failed"; stale: boolean; error: string | null; updated_at: string;
@@ -62,6 +82,8 @@ export const api = {
   deleteRepo: (id: number) => req<void>("DELETE", `/api/repos/${id}`),
   repo: (id: number) => req<{ id: number; name: string; path: string; exists: boolean; kinds: Record<string, number>; tables: number; head: string | null }>("GET", `/api/repos/${id}`),
   scan: (id: number, mode: "full" | "incremental", cli?: string) => req<Scan>("POST", `/api/repos/${id}/scans`, { mode, cli }),
+  repoCost: (id: number) => req<CostData>("GET", `/api/repos/${id}/cost`),
+  componentCost: (id: number) => req<CostData>("GET", `/api/components/${id}/cost`),
   scans: (id: number) => req<Scan[]>("GET", `/api/repos/${id}/scans`),
   components: (id: number, f: { q?: string; kind?: string[]; diagram?: string; limit?: number; offset?: number }) =>
     req<{ total: number; items: Component[] }>("GET", `/api/repos/${id}/components${qs(f)}`),

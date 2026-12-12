@@ -5,7 +5,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from . import llm, mermaid, scanner
+from . import llm, mermaid, scanner, usage
 from .config import settings
 from .db import SessionLocal
 from .models import Component, Diagram, Repository, now
@@ -78,13 +78,14 @@ async def generate(component_id: int, cli: str | None, model: str | None) -> Non
     with SessionLocal() as s:
         comp = s.get(Component, component_id)
         root = Path(s.get(Repository, comp.repo_id).path)
+        repo_id, label = comp.repo_id, f"Diagram: {comp.name}"[:200]
         prompt = PROMPT.format(
             kind=comp.kind, name=comp.name, route=comp.route or "-", file=comp.file,
             line=f":{comp.line}" if comp.line else "", handler=comp.handler or "unknown",
             description=comp.description or "-", max_nodes=settings.max_graph_nodes)
         commit_sha, comp_file = scanner.head_commit(root), comp.file
     try:
-        reply = await llm.ask_json(prompt, root, cli, model)
+        reply = await llm.ask_json(prompt, root, cli, model, ctx=usage.UsageCtx(repo_id, label, "diagram", component_id=component_id))
         graph = mermaid.validate_graph(reply, settings.max_graph_nodes)
         for n in graph["nodes"]:  # a file the model cites but that does not exist is not a source reference
             if n["file"] and not (root / n["file"]).is_file():

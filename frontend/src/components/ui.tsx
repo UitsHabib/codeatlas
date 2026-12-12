@@ -136,3 +136,15 @@ export function MultiSelect({ label, options, selected, onChange }: {
     </details>
   );
 }
+
+export const formatUsd = (v: number) => (v > 0 && v < 0.01 ? "<$0.01" : `$${v.toFixed(2)}`);
+export const formatAic = (v: number) => `${v.toLocaleString(undefined, { maximumFractionDigits: 1 })} AIC`;
+export const formatTokens = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString());
+
+/** "$1.20 · 34 AIC", prefixed "~" when some calls did not report usage; null when nothing was recorded. */
+export function formatUsage(u: { usd: number | null; aic: number | null; has_rows: boolean; incomplete: boolean } | null | undefined): string | null {
+  if (!u || !u.has_rows) return null;
+  const parts = [u.usd != null ? formatUsd(u.usd) : null, u.aic != null ? formatAic(u.aic) : null].filter(Boolean);
+  if (!parts.length) return "—";
+  return `${u.incomplete ? "~ " : ""}${parts.join(" · ")}`;
+}

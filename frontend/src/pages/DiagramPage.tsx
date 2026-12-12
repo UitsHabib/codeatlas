@@ -5,6 +5,7 @@ import { DiagramViewer } from "../DiagramViewer";
 import { SourceView } from "../SourceView";
 import { useToast } from "../components/Toast";
 import { Button, CARD, Icon, PageHeader, Skeleton, Spinner, StatusBadge } from "../components/ui";
+import { CostPanel } from "../components/CostPanel";
 import { ProviderSelect, useProvider } from "../components/ProviderContext";
 import { usePoll } from "../usePoll";
 
@@ -55,6 +56,7 @@ export default function DiagramPage() {
         </div>
       )}
       {d?.status === "failed" && <p role="alert" className="rounded-control border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Generation failed: {d.error}</p>}
+      <CostPanel load={() => api.componentCost(componentId)} refreshKey={d?.status} title="AI usage · this diagram" />
       {d?.stale && <p className="rounded-control border border-warn-line bg-warn-bg px-3 py-2 text-sm text-warn-fg">Source files used by this diagram have changed since it was generated. Regenerate to refresh it.</p>}
       {d?.status === "ready" && (
         <div className="grid gap-4 lg:grid-cols-[1fr_420px]">

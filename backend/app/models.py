@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
+from decimal import Decimal
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -19,6 +20,32 @@ class AIProvider(Base):
     kind: Mapped[str] = mapped_column(String(16))  # claude | copilot | custom
     command: Mapped[str] = mapped_column(Text)
     env: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AIUsage(Base):
+    """AI usage of one CLI call in the CLI's native units (claude: USD; copilot: AIC and premium requests).
+
+    NULL means "not reported", never zero. A call belongs to a scan batch (scan_id) or a diagram (component_id).
+    """
+    __tablename__ = "ai_usage"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    repo_id: Mapped[int] = mapped_column(ForeignKey("repositories.id", ondelete="CASCADE"), index=True)
+    scan_id: Mapped[int | None] = mapped_column(ForeignKey("scans.id", ondelete="SET NULL"), index=True)
+    component_id: Mapped[int | None] = mapped_column(ForeignKey("components.id", ondelete="SET NULL"), index=True)
+    session_label: Mapped[str] = mapped_column(String(200))
+    step: Mapped[str | None] = mapped_column(String(48))
+    cli: Mapped[str] = mapped_column(String(48))
+    model: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16))  # ok | failed | timeout | cancelled
+    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    aic: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
+    premium_requests: Mapped[Decimal | None] = mapped_column(Numeric)
+    input_tokens: Mapped[int | None] = mapped_column(BigInteger)
+    output_tokens: Mapped[int | None] = mapped_column(BigInteger)
+    cache_read_tokens: Mapped[int | None] = mapped_column(BigInteger)
+    cache_write_tokens: Mapped[int | None] = mapped_column(BigInteger)
+    usage_source: Mapped[str] = mapped_column(String(16))  # native | partial | unavailable
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

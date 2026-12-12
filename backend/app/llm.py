@@ -3,9 +3,11 @@ import asyncio
 import json
 import os
 import re
+import shutil
+import tempfile
 from pathlib import Path
 
-from . import providers
+from . import providers, usage
 from .config import settings
 
 
@@ -85,8 +87,12 @@ def extract_json(text: str) -> dict:
     raise LlmError(f"no JSON object in reply: {text[:300]!r}")
 
 
-async def run_prompt(prompt: str, cwd: Path, cli: str | None = None, model: str | None = None, timeout_s: int | None = None) -> str:
-    """Runs one headless CLI call under the shared concurrency limit and returns the reply text."""
+async def run_prompt(prompt: str, cwd: Path, cli: str | None = None, model: str | None = None, timeout_s: int | None = None,
+                     ctx: usage.UsageCtx | None = None) -> str:
+    """Runs one headless CLI call under the shared concurrency limit and returns the reply text.
+
+    With ctx, the call's AI usage is recorded even when it fails, times out or is cancelled.
+    """
     global _sem
     cli = cli or settings.cli
     model = model or settings.model
@@ -98,27 +104,50 @@ async def run_prompt(prompt: str, cwd: Path, cli: str | None = None, model: str 
         raise LlmError(str(exc)) from None
     if _sem is None:
         _sem = asyncio.Semaphore(settings.max_concurrent_llm)
-    async with _sem:
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                *argv, cwd=str(cwd), env={**os.environ, **provider.env},
-                stdin=asyncio.subprocess.PIPE if stdin_text is not None else asyncio.subprocess.DEVNULL,
-                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-            )
-        except OSError as exc:
-            raise LlmError(f"could not start {cli}: {exc}") from None
-        try:
-            out, err = await asyncio.wait_for(proc.communicate(stdin_text.encode() if stdin_text is not None else None), timeout_s)
-        except asyncio.TimeoutError:
-            proc.kill()
-            raise LlmError(f"{cli} timed out after {timeout_s}s") from None
-        except asyncio.CancelledError:
-            proc.kill()
-            raise
-    if proc.returncode != 0 and not out.strip():
-        raise LlmError(f"{cli} exited {proc.returncode}: {err.decode(errors='replace')[-1000:]}")
-    return extract_reply(provider.kind, out.decode(errors="replace"))
+    tmp = tempfile.mkdtemp(prefix="codeatlas-usage-") if ctx and provider.kind == "copilot" else None
+    usage_file = Path(tmp) / "usage.json" if tmp else None
+    if usage_file:
+        argv = [*argv, "--usage-output-file", str(usage_file)]
+    stdout, status = "", "failed"
+    try:
+        async with _sem:
+            try:
+                proc = await asyncio.create_subprocess_exec(
+                    *argv, cwd=str(cwd), env={**os.environ, **provider.env},
+                    stdin=asyncio.subprocess.PIPE if stdin_text is not None else asyncio.subprocess.DEVNULL,
+                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+                )
+            except OSError as exc:
+                raise LlmError(f"could not start {cli}: {exc}") from None
+            try:
+                out, err = await asyncio.wait_for(proc.communicate(stdin_text.encode() if stdin_text is not None else None), timeout_s)
+            except asyncio.TimeoutError:
+                proc.kill()
+                status = "timeout"
+                raise LlmError(f"{cli} timed out after {timeout_s}s") from None
+            except asyncio.CancelledError:
+                proc.kill()
+                status = "cancelled"
+                raise
+        stdout = out.decode(errors="replace")
+        if proc.returncode != 0 and not out.strip():
+            raise LlmError(f"{cli} exited {proc.returncode}: {err.decode(errors='replace')[-1000:]}")
+        reply = extract_reply(provider.kind, stdout)
+        status = "ok"
+        return reply
+    finally:
+        if ctx:
+            text = None
+            if usage_file and usage_file.is_file():
+                try:
+                    text = usage_file.read_text()
+                except OSError:
+                    text = None
+            usage.record(ctx, usage.extract(cli, provider.kind, stdout, model, text, abnormal=status != "ok"), status)
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
-async def ask_json(prompt: str, cwd: Path, cli: str | None = None, model: str | None = None) -> dict:
-    return extract_json(await run_prompt(prompt, cwd, cli, model))
+async def ask_json(prompt: str, cwd: Path, cli: str | None = None, model: str | None = None,
+                   ctx: usage.UsageCtx | None = None) -> dict:
+    return extract_json(await run_prompt(prompt, cwd, cli, model, ctx=ctx))

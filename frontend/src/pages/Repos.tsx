@@ -2,7 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, Repo } from "../api";
 import { Button } from "../components/ui";
-import { CARD, EmptyState, FIELD, PageHeader, ProgressBar, Skeleton, StatusBadge } from "../components/ui";
+import { CARD, EmptyState, FIELD, formatUsage, PageHeader, ProgressBar, Skeleton, StatusBadge } from "../components/ui";
 import { useToast } from "../components/Toast";
 import { usePoll } from "../usePoll";
 
@@ -48,6 +48,7 @@ export default function Repos() {
               <div className="mt-1 flex gap-4 text-[13px] text-muted">
                 <span><b className="text-ink">{r.components}</b> entry points</span>
                 <span><b className="text-ink">{r.tables}</b> tables</span>
+                {formatUsage(r.usage) && <span className="ml-auto tabular-nums" title={r.usage?.incomplete ? "Some usage was not reported" : "AI usage"}>{formatUsage(r.usage)}</span>}
               </div>
             </Link>
           );

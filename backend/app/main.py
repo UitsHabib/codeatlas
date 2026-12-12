@@ -9,10 +9,10 @@ from typing import Literal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import flows, llm, mermaid, providers, scan as scanner_run, scanner
+from . import flows, llm, mermaid, providers, scan as scanner_run, scanner, usage
 from .config import settings
 from .db import SessionLocal
-from .models import AIProvider, Component, DbTable, Diagram, Repository, Scan, now
+from .models import AIProvider, AIUsage, Component, DbTable, Diagram, Repository, Scan, now
 
 
 @asynccontextmanager
@@ -164,12 +164,14 @@ def health():
 @app.get("/api/repos")
 def list_repos(s: Session = Depends(db)):
     out = []
-    for r in s.scalars(select(Repository).order_by(Repository.name)):
+    repos = s.scalars(select(Repository).order_by(Repository.name)).all()
+    spend = usage.summaries(AIUsage.repo_id, [r.id for r in repos])
+    for r in repos:
         last = s.scalar(select(Scan).where(Scan.repo_id == r.id).order_by(Scan.id.desc()).limit(1))
         out.append({"id": r.id, "name": r.name, "path": r.path, "exists": Path(r.path).is_dir(),
                     "components": s.scalar(select(func.count()).select_from(Component).where(Component.repo_id == r.id)),
                     "tables": s.scalar(select(func.count()).select_from(DbTable).where(DbTable.repo_id == r.id)),
-                    "last_scan": _scan_out(last) if last else None})
+                    "last_scan": _scan_out(last) if last else None, "usage": spend.get(r.id)})
     return out
 
 
@@ -230,7 +232,22 @@ async def start_scan(repo_id: int, body: ScanIn, s: Session = Depends(db)):
 @app.get("/api/repos/{repo_id}/scans")
 def list_scans(repo_id: int, s: Session = Depends(db)):
     _repo(s, repo_id)
-    return [_scan_out(x) for x in s.scalars(select(Scan).where(Scan.repo_id == repo_id).order_by(Scan.id.desc()).limit(30))]
+    scans = s.scalars(select(Scan).where(Scan.repo_id == repo_id).order_by(Scan.id.desc()).limit(30)).all()
+    spend = usage.summaries(AIUsage.scan_id, [x.id for x in scans])
+    return [{**_scan_out(x), "usage": spend.get(x.id)} for x in scans]
+
+
+@app.get("/api/repos/{repo_id}/cost")
+def repo_cost(repo_id: int, s: Session = Depends(db)):
+    _repo(s, repo_id)
+    return usage.cost(repo_id=repo_id)
+
+
+@app.get("/api/components/{component_id}/cost")
+def component_cost(component_id: int, s: Session = Depends(db)):
+    if s.get(Component, component_id) is None:
+        raise HTTPException(404, "entry point not found")
+    return usage.cost(component_id=component_id)
 
 
 @app.get("/api/scans/{scan_id}")
