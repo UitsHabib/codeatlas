@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, DiagramFull, GraphNode } from "../api";
-import { Mermaid } from "../Mermaid";
+import { DiagramViewer } from "../DiagramViewer";
 import { SourceView } from "../SourceView";
 import { usePoll } from "../usePoll";
 
@@ -46,8 +46,8 @@ export default function DiagramPage() {
           <div className="space-y-3">
             {d.summary && <p className="rounded border border-slate-200 bg-white p-3 text-sm">{d.summary}</p>}
             <div className="rounded border border-slate-200 bg-white p-3">
-              <Mermaid code={d.mermaid} onNodeClick={onNode} />
-              <p className="mt-2 text-xs text-slate-400">Click a node to open its source. Dashed arrows are asynchronous or inferred (“?”) links. Generated with {d.cli}{d.model ? ` / ${d.model}` : ""}.</p>
+              <DiagramViewer code={d.mermaid} onNodeClick={onNode}
+                footer={` Click a node to open its source. Dashed arrows are asynchronous or inferred (“?”) links. Generated with ${d.cli}${d.model ? ` / ${d.model}` : ""}.`} />
             </div>
           </div>
           <div className="space-y-3">

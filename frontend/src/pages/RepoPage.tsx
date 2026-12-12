@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, Component, ErResult, Scan, TableRow } from "../api";
-import { Mermaid } from "../Mermaid";
+import { DiagramViewer } from "../DiagramViewer";
 import { usePoll } from "../usePoll";
 
 const KINDS = ["api", "worker", "consumer", "scheduler", "other"];
@@ -196,7 +196,7 @@ function Database({ repoId, refreshKey }: { repoId: number; refreshKey: string }
       <div className="min-h-64 rounded border border-slate-200 bg-white p-3">
         {err && <p className="text-sm text-red-600">{err}</p>}
         {er?.truncated && <p className="mb-2 rounded bg-amber-50 p-2 text-xs text-amber-800">Showing the {er.tables.length} most-connected of {er.total_tables} tables. Select tables to focus.</p>}
-        {er ? <Mermaid code={er.mermaid} /> : <p className="text-sm text-slate-500">Pick tables (or none for everything) and press the button.</p>}
+        {er ? <DiagramViewer code={er.mermaid} /> : <p className="text-sm text-slate-500">Pick tables (or none for everything) and press the button.</p>}
       </div>
     </div>
   );
