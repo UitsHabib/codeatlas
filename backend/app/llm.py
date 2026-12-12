@@ -1,9 +1,11 @@
 """Headless claude/copilot CLI calls. The agent runs inside the repository with read-only tools and answers with JSON."""
 import asyncio
 import json
+import os
 import re
 from pathlib import Path
 
+from . import providers
 from .config import settings
 
 
@@ -16,20 +18,27 @@ CLAUDE_TOOLS = ["Read", "Grep", "Glob"]
 COPILOT_TOOLS = ["shell(rg)", "shell(ls)", "shell(git log)", "shell(git show)"]
 
 
-def build_command(prompt: str, cwd: Path, cli: str, model: str | None) -> list[str]:
-    if cli == "claude":
-        cmd = [settings.claude_bin, "-p", prompt, "--output-format", "json", "--allowedTools", *CLAUDE_TOOLS,
+PROMPT_PLACEHOLDER = "{prompt}"
+
+
+def build_command(prompt: str, cwd: Path, provider: providers.ProviderConfig, model: str | None) -> tuple[list[str], str | None]:
+    """Returns (argv, stdin_text). stdin_text is set only for a custom provider whose command has no {prompt}."""
+    if provider.kind == "custom":
+        uses_arg = any(PROMPT_PLACEHOLDER in part for part in provider.command)
+        return [p.replace(PROMPT_PLACEHOLDER, prompt) for p in provider.command], (None if uses_arg else prompt)
+    if provider.kind == "claude":
+        cmd = [*provider.command, "-p", prompt, "--output-format", "json", "--allowedTools", *CLAUDE_TOOLS,
                "--permission-mode", "default"]
-    elif cli == "copilot":
-        cmd = [settings.copilot_bin, "-p", prompt, "--output-format", "json", "--no-ask-user"]
+    elif provider.kind == "copilot":
+        cmd = [*provider.command, "-p", prompt, "--output-format", "json", "--no-ask-user"]
         for t in COPILOT_TOOLS:
             cmd += ["--allow-tool", t]
         cmd += ["--deny-tool", "write"]
     else:
-        raise LlmError(f"unknown CLI {cli!r}; use claude or copilot")
+        raise LlmError(f"unknown provider kind {provider.kind!r}")
     if model:
         cmd += ["--model", model]
-    return [*cmd, "--add-dir", str(cwd)]
+    return [*cmd, "--add-dir", str(cwd)], None
 
 
 def _events(text: str) -> list[dict]:
@@ -44,8 +53,10 @@ def _events(text: str) -> list[dict]:
     return out
 
 
-def extract_reply(cli: str, stdout: str) -> str:
-    if cli == "claude":
+def extract_reply(kind: str, stdout: str) -> str:
+    if kind == "custom":
+        return stdout
+    if kind == "claude":
         events = _events(stdout) or ([json.loads(stdout)] if stdout.strip().startswith("{") else [])
         res = next((e for e in reversed(events) if "result" in e), None)
         if res is None:
@@ -74,25 +85,40 @@ def extract_json(text: str) -> dict:
     raise LlmError(f"no JSON object in reply: {text[:300]!r}")
 
 
-async def ask_json(prompt: str, cwd: Path, cli: str | None = None, model: str | None = None) -> dict:
+async def run_prompt(prompt: str, cwd: Path, cli: str | None = None, model: str | None = None, timeout_s: int | None = None) -> str:
+    """Runs one headless CLI call under the shared concurrency limit and returns the reply text."""
     global _sem
     cli = cli or settings.cli
     model = model or settings.model
+    timeout_s = timeout_s or settings.llm_timeout_s
+    try:
+        provider = providers.resolve(cli)
+        argv, stdin_text = build_command(prompt, cwd, provider, model)
+    except ValueError as exc:
+        raise LlmError(str(exc)) from None
     if _sem is None:
         _sem = asyncio.Semaphore(settings.max_concurrent_llm)
     async with _sem:
-        proc = await asyncio.create_subprocess_exec(
-            *build_command(prompt, cwd, cli, model), cwd=str(cwd), stdin=asyncio.subprocess.DEVNULL,
-            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-        )
         try:
-            out, err = await asyncio.wait_for(proc.communicate(), settings.llm_timeout_s)
+            proc = await asyncio.create_subprocess_exec(
+                *argv, cwd=str(cwd), env={**os.environ, **provider.env},
+                stdin=asyncio.subprocess.PIPE if stdin_text is not None else asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+        except OSError as exc:
+            raise LlmError(f"could not start {cli}: {exc}") from None
+        try:
+            out, err = await asyncio.wait_for(proc.communicate(stdin_text.encode() if stdin_text is not None else None), timeout_s)
         except asyncio.TimeoutError:
             proc.kill()
-            raise LlmError(f"{cli} timed out after {settings.llm_timeout_s}s") from None
+            raise LlmError(f"{cli} timed out after {timeout_s}s") from None
         except asyncio.CancelledError:
             proc.kill()
             raise
     if proc.returncode != 0 and not out.strip():
         raise LlmError(f"{cli} exited {proc.returncode}: {err.decode(errors='replace')[-1000:]}")
-    return extract_json(extract_reply(cli, out.decode(errors="replace")))
+    return extract_reply(provider.kind, out.decode(errors="replace"))
+
+
+async def ask_json(prompt: str, cwd: Path, cli: str | None = None, model: str | None = None) -> dict:
+    return extract_json(await run_prompt(prompt, cwd, cli, model))

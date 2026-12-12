@@ -44,3 +44,12 @@ Config via `CA_*` env vars or `backend/.env` (see `backend/app/config.py`): `CA_
 ## Tests
 
 `cd backend && uv run pytest` (SQLite + a fake LLM; no Docker or CLI needed).
+
+## AI providers
+
+Scans and diagrams run through a headless AI CLI. `claude` and `copilot` are built in. Use **AI providers** in the header to add more:
+
+- **Claude / Copilot kind**: same flags as the built-in, but a different command and env vars (e.g. a second account via `CLAUDE_CONFIG_DIR`).
+- **Other CLI**: the command runs as typed; `{prompt}` is substituted, otherwise the prompt goes to stdin and the reply is read from stdout (it must contain a JSON object).
+
+Each provider has a **Test** button. The header dropdown chooses the provider for new scans and diagrams (stored in the browser; the default is `CA_CLI`). The provider used is recorded on each scan and diagram.

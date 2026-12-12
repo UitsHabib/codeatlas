@@ -5,6 +5,7 @@ import { DiagramViewer } from "../DiagramViewer";
 import { SourceView } from "../SourceView";
 import { useToast } from "../components/Toast";
 import { Button, CARD, Icon, PageHeader, Skeleton, Spinner, StatusBadge } from "../components/ui";
+import { useProvider } from "../components/ProviderContext";
 import { usePoll } from "../usePoll";
 
 export default function DiagramPage() {
@@ -15,6 +16,7 @@ export default function DiagramPage() {
   const [selected, setSelected] = useState<GraphNode | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const toast = useToast();
+  const { cli } = useProvider();
 
   const load = useCallback(() => api.diagram(componentId).then(setD).catch((e) => toast(e.message, "error")), [componentId, toast]);
   useEffect(() => { load(); }, [load]);
@@ -28,7 +30,7 @@ export default function DiagramPage() {
     return () => clearInterval(t);
   }, [pending]);
 
-  const regenerate = async () => { try { await api.generate(componentId, true); toast("Regenerating…"); load(); } catch (e) { toast((e as Error).message, "error"); } };
+  const regenerate = async () => { try { await api.generate(componentId, true, cli); toast("Regenerating…"); load(); } catch (e) { toast((e as Error).message, "error"); } };
 
   const onNode = useCallback((nid: string) => {
     const node = d?.graph.nodes[Number(nid.slice(1))];

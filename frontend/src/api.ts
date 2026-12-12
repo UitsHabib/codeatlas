@@ -25,6 +25,13 @@ export type TableRow = { name: string; columns: number; relations: number; files
 export type ErResult = { mermaid: string; tables: string[]; total_tables: number; truncated: boolean };
 export type Source = { file: string; start: number; end: number; line: number | null; code: string; total_lines: number };
 
+export type AiProviderKind = "claude" | "copilot" | "custom";
+export type AiProvider = {
+  key: string; name: string; kind: AiProviderKind; command: string; env: Record<string, string>; builtin: boolean; available: boolean;
+};
+export type AiProviderInput = { name: string; kind: AiProviderKind; command: string; env: Record<string, string> };
+export type AiProviderTest = { ok: boolean; output: string | null; error: string | null };
+
 async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, {
     method,
@@ -54,12 +61,17 @@ export const api = {
   addRepo: (path: string) => req<{ id: number }>("POST", "/api/repos", { path }),
   deleteRepo: (id: number) => req<void>("DELETE", `/api/repos/${id}`),
   repo: (id: number) => req<{ id: number; name: string; path: string; exists: boolean; kinds: Record<string, number>; tables: number; head: string | null }>("GET", `/api/repos/${id}`),
-  scan: (id: number, mode: "full" | "incremental") => req<Scan>("POST", `/api/repos/${id}/scans`, { mode }),
+  scan: (id: number, mode: "full" | "incremental", cli?: string) => req<Scan>("POST", `/api/repos/${id}/scans`, { mode, cli }),
   scans: (id: number) => req<Scan[]>("GET", `/api/repos/${id}/scans`),
   components: (id: number, f: { q?: string; kind?: string[]; diagram?: string; limit?: number; offset?: number }) =>
     req<{ total: number; items: Component[] }>("GET", `/api/repos/${id}/components${qs(f)}`),
-  generate: (componentId: number, regenerate = false) => req<DiagramState>("POST", `/api/components/${componentId}/diagram`, { regenerate }),
-  generateMany: (repoId: number, ids: number[]) => req<{ started: number[] }>("POST", `/api/repos/${repoId}/diagrams`, { component_ids: ids }),
+  generate: (componentId: number, regenerate = false, cli?: string) => req<DiagramState>("POST", `/api/components/${componentId}/diagram`, { regenerate, cli }),
+  generateMany: (repoId: number, ids: number[], cli?: string) => req<{ started: number[] }>("POST", `/api/repos/${repoId}/diagrams`, { component_ids: ids, cli }),
+  aiProviders: () => req<{ default: string; providers: AiProvider[] }>("GET", "/api/ai-providers"),
+  createAiProvider: (b: AiProviderInput) => req<AiProvider>("POST", "/api/ai-providers", b),
+  updateAiProvider: (key: string, b: AiProviderInput) => req<AiProvider>("PUT", `/api/ai-providers/${key}`, b),
+  deleteAiProvider: (key: string) => req<void>("DELETE", `/api/ai-providers/${key}`),
+  testAiProvider: (key: string) => req<AiProviderTest>("POST", `/api/ai-providers/${key}/test`),
   diagram: (componentId: number) => req<DiagramFull>("GET", `/api/components/${componentId}/diagram`),
   source: (repoId: number, file: string, line?: number | null) => req<Source>("GET", `/api/repos/${repoId}/source${qs({ file, line: line ?? undefined })}`),
   tables: (id: number, q = "") => req<TableRow[]>("GET", `/api/repos/${id}/tables${qs({ q })}`),

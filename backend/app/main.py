@@ -1,16 +1,18 @@
 import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from typing import Literal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import flows, mermaid, scan as scanner_run, scanner
+from . import flows, llm, mermaid, providers, scan as scanner_run, scanner
 from .config import settings
 from .db import SessionLocal
-from .models import Component, DbTable, Diagram, Repository, Scan, now
+from .models import AIProvider, Component, DbTable, Diagram, Repository, Scan, now
 
 
 @asynccontextmanager
@@ -49,6 +51,43 @@ class DiagramsIn(DiagramIn):
     component_ids: list[int]
 
 
+class ProviderIn(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    kind: Literal["claude", "copilot", "custom"]
+    command: str = Field(min_length=1, max_length=2000)
+    env: dict[str, str] = Field(default_factory=dict)
+
+
+def _check_cli(cli: str | None) -> None:
+    if cli and not providers.exists(cli):
+        raise HTTPException(422, f"unknown AI provider: {cli}")
+
+
+def _check_command(command: str) -> None:
+    try:
+        ok = bool(providers.split_command(command))
+    except ValueError:
+        ok = False
+    if not ok:
+        raise HTTPException(422, "command could not be parsed")
+
+
+def _provider_row(s: Session, key: str) -> AIProvider:
+    row = s.scalar(select(AIProvider).where(AIProvider.key == key))
+    if row is None:
+        raise HTTPException(404, "AI provider not found")
+    return row
+
+
+def _unique_key(s: Session, name: str) -> str:
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:34] or "provider"
+    key, n = base, 1
+    while key in providers.BUILTIN_KEYS or s.scalar(select(AIProvider.id).where(AIProvider.key == key)):
+        n += 1
+        key = f"{base}-{n}"
+    return key
+
+
 def _repo(s: Session, repo_id: int) -> Repository:
     repo = s.get(Repository, repo_id)
     if repo is None:
@@ -73,6 +112,46 @@ def _component_out(comp: Component, root: Path) -> dict:
     return {"id": comp.id, "kind": comp.kind, "name": comp.name, "method": comp.method, "route": comp.route,
             "file": comp.file, "line": comp.line, "handler": comp.handler, "description": comp.description,
             "diagram": _diagram_state(comp, root)}
+
+
+@app.get("/api/ai-providers")
+def list_ai_providers():
+    return {"default": settings.cli, "providers": providers.list_providers()}
+
+
+@app.post("/api/ai-providers", status_code=201)
+def create_ai_provider(body: ProviderIn, s: Session = Depends(db)):
+    _check_command(body.command)
+    row = AIProvider(key=_unique_key(s, body.name), name=body.name, kind=body.kind, command=body.command, env=body.env)
+    s.add(row)
+    s.commit()
+    return providers.row_entry(row)
+
+
+@app.put("/api/ai-providers/{key}")
+def update_ai_provider(key: str, body: ProviderIn, s: Session = Depends(db)):
+    _check_command(body.command)
+    row = _provider_row(s, key)
+    row.name, row.kind, row.command, row.env = body.name, body.kind, body.command, body.env
+    s.commit()
+    return providers.row_entry(row)
+
+
+@app.delete("/api/ai-providers/{key}", status_code=204)
+def delete_ai_provider(key: str, s: Session = Depends(db)):
+    s.delete(_provider_row(s, key))
+    s.commit()
+
+
+@app.post("/api/ai-providers/{key}/test")
+async def test_ai_provider(key: str, s: Session = Depends(db)):
+    if key not in providers.BUILTIN_KEYS:
+        _provider_row(s, key)
+    try:
+        reply = await llm.run_prompt("Reply with the single word OK.", Path.cwd(), key, None, timeout_s=90)
+    except Exception as exc:
+        return {"ok": False, "output": None, "error": str(exc)[:500]}
+    return {"ok": True, "output": reply.strip()[:500], "error": None}
 
 
 @app.get("/api/health")
@@ -134,6 +213,7 @@ def delete_repo(repo_id: int, s: Session = Depends(db)):
 @app.post("/api/repos/{repo_id}/scans", status_code=202)
 async def start_scan(repo_id: int, body: ScanIn, s: Session = Depends(db)):
     r = _repo(s, repo_id)
+    _check_cli(body.cli)
     if body.mode not in ("full", "incremental"):
         raise HTTPException(422, "mode must be full or incremental")
     if not Path(r.path).is_dir():
@@ -196,6 +276,7 @@ def _component(s: Session, component_id: int) -> tuple[Component, Path]:
 @app.post("/api/components/{component_id}/diagram", status_code=202)
 async def generate_diagram(component_id: int, body: DiagramIn, s: Session = Depends(db)):
     comp, root = _component(s, component_id)
+    _check_cli(body.cli)
     if flows.is_running(comp.id):
         return _diagram_state(comp, root)
     if flows.request(s, comp, body.regenerate) is None:
@@ -209,6 +290,7 @@ async def generate_diagram(component_id: int, body: DiagramIn, s: Session = Depe
 @app.post("/api/repos/{repo_id}/diagrams", status_code=202)
 async def generate_diagrams(repo_id: int, body: DiagramsIn, s: Session = Depends(db)):
     _repo(s, repo_id)
+    _check_cli(body.cli)
     started = []
     for cid in dict.fromkeys(body.component_ids):
         comp = s.get(Component, cid)

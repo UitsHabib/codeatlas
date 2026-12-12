@@ -124,3 +124,18 @@ def test_extract_json_from_prose_and_fence():
     assert llm.extract_json('here {"a": {"b": 2}} ok') == {"a": {"b": 2}}
     with pytest.raises(llm.LlmError):
         llm.extract_json("nothing")
+
+
+def test_custom_provider_crud_and_run(tmp_path):
+    client = TestClient(main.app)
+    made = client.post("/api/ai-providers", json={
+        "name": "Echo CLI", "kind": "custom", "env": {"X": "1"},
+        "command": "python3 -c \"import sys; print('{\\\"ok\\\": 1}')\" {prompt}"}).json()
+    assert made["key"] == "echo-cli" and made["available"]
+    assert client.post("/api/ai-providers/echo-cli/test").json()["ok"]
+    assert [p["key"] for p in client.get("/api/ai-providers").json()["providers"]] == ["claude", "copilot", "echo-cli"]
+    assert client.post("/api/repos/1/scans", json={"cli": "nope"}).status_code in (404, 422)
+    import asyncio
+    assert asyncio.run(llm.ask_json("hi", tmp_path, "echo-cli")) == {"ok": 1}
+    assert client.delete("/api/ai-providers/echo-cli").status_code == 204
+    assert client.put("/api/ai-providers/echo-cli", json={"name": "x", "kind": "custom", "command": "x"}).status_code == 404

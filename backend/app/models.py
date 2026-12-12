@@ -10,6 +10,18 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class AIProvider(Base):
+    """A user-defined way of launching an AI CLI: an extra account of a built-in kind, or any other CLI."""
+    __tablename__ = "ai_providers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    kind: Mapped[str] = mapped_column(String(16))  # claude | copilot | custom
+    command: Mapped[str] = mapped_column(Text)
+    env: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class Repository(Base):
     __tablename__ = "repositories"
     id: Mapped[int] = mapped_column(primary_key=True)

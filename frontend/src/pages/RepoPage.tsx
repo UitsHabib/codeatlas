@@ -4,6 +4,7 @@ import { api, Component, ErResult, Scan, TableRow } from "../api";
 import { DiagramViewer } from "../DiagramViewer";
 import { useToast } from "../components/Toast";
 import { Button, CARD, EmptyState, FIELD, HEADING, Icon, KindChip, MultiSelect, PageHeader, ProgressBar, Skeleton, StatusBadge } from "../components/ui";
+import { useProvider } from "../components/ProviderContext";
 import { usePoll } from "../usePoll";
 
 const KINDS = ["api", "worker", "consumer", "scheduler", "other"];
@@ -16,6 +17,7 @@ export default function RepoPage() {
   const [tab, setTab] = useState<Tab>("entry");
   const [starting, setStarting] = useState(false);
   const toast = useToast();
+  const { cli } = useProvider();
 
   const loadScans = useCallback(() => {
     api.scans(id).then(setScans).catch((e) => toast(e.message, "error"));
@@ -27,7 +29,7 @@ export default function RepoPage() {
 
   const scan = async (mode: "full" | "incremental") => {
     setStarting(true);
-    try { await api.scan(id, mode); toast("Scan started"); loadScans(); } catch (e) { toast((e as Error).message, "error"); }
+    try { await api.scan(id, mode, cli); toast("Scan started"); loadScans(); } catch (e) { toast((e as Error).message, "error"); }
     setStarting(false);
   };
   const last = scans[0];
@@ -81,6 +83,7 @@ function EntryPoints({ repoId, refreshKey }: { repoId: number; refreshKey: strin
   const [loaded, setLoaded] = useState(false);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const toast = useToast();
+  const { cli } = useProvider();
   const limit = 100;
 
   const load = useCallback(() => {
@@ -92,7 +95,7 @@ function EntryPoints({ repoId, refreshKey }: { repoId: number; refreshKey: strin
 
   const toggle = (id: number) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const generate = async (ids: number[]) => {
-    try { await api.generateMany(repoId, ids); setSel(new Set()); toast(`Generating ${ids.length} diagram${ids.length > 1 ? "s" : ""}…`); load(); } catch (e) { toast((e as Error).message, "error"); }
+    try { await api.generateMany(repoId, ids, cli); setSel(new Set()); toast(`Generating ${ids.length} diagram${ids.length > 1 ? "s" : ""}…`); load(); } catch (e) { toast((e as Error).message, "error"); }
   };
   const allOnPage = data.items.length > 0 && data.items.every((c) => sel.has(c.id));
   const states = [["none", "Not generated"], ["ready", "Generated"], ["pending", "Generating"], ["failed", "Failed"]];
