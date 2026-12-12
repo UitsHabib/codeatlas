@@ -1,0 +1,13 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ca
+      POSTGRES_PASSWORD: ca
+      POSTGRES_DB: ca
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - ca_pg:/var/lib/postgresql/data
+volumes:
+  ca_pg:
