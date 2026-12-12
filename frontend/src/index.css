@@ -65,3 +65,13 @@ dialog::backdrop { background: rgb(15 23 42 / 0.45); }
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse, .animate-soft-pulse, .animate-spin { animation: none !important; }
 }
+
+/* Native select with the arrow inset from the right edge. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6475' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 1rem;
+  padding-right: 2.25rem !important;
+}
