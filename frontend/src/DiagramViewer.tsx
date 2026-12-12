@@ -44,7 +44,7 @@ export function DiagramViewer({ code, onNodeClick, footer }: { code: string; onN
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen());
   const reset = () => setT({ s: 1, x: 0, y: 0 });
 
-  const btn = "rounded border border-slate-300 bg-white px-2 py-1 text-sm hover:bg-slate-100";
+  const btn = "inline-flex min-h-8 min-w-8 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-[13px] font-semibold text-body transition-colors hover:bg-slate-50";
   return (
     <div ref={box} className={full ? "flex h-screen flex-col bg-white p-3" : ""}>
       <div className="mb-2 flex items-center gap-1">
@@ -56,7 +56,7 @@ export function DiagramViewer({ code, onNodeClick, footer }: { code: string; onN
       </div>
       <div
         ref={view}
-        className={`relative overflow-hidden rounded border border-slate-200 bg-white ${full ? "flex-1" : "h-[70vh]"} ${drag.current ? "cursor-grabbing" : "cursor-grab"}`}
+        className={`relative overflow-hidden rounded-card border border-line bg-[radial-gradient(circle,#e3e6ec_1px,transparent_1px)] [background-size:18px_18px] bg-surface ${full ? "flex-1" : "h-[70vh]"} ${drag.current ? "cursor-grabbing" : "cursor-grab"}`}
         onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, ox: t.x, oy: t.y, moved: false }; }}
         onPointerMove={(e) => {
           const d = drag.current;

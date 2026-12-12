@@ -1,1 +1,67 @@
 @import "tailwindcss";
+
+/* Design tokens copied from dev-journey-automator so both tools share one look. */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-page: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-ink: #0e1525;
+  --color-body: #344054;
+  --color-muted: #475467;
+  --color-subtle: #5b6475;
+  --color-line: #e3e6ec;
+  --color-line-strong: #d5dae1;
+  --color-brand: #3a4bdb;
+  --color-brand-hover: #2a37a8;
+  --color-brand-soft: #f0f2fe;
+  --color-brand-ring: #dde1fb;
+
+  --color-st-running-bg: #e8f0fe;
+  --color-st-running-fg: #1d4ed8;
+  --color-st-running-dot: #2563eb;
+  --color-st-waiting-bg: #fef3c7;
+  --color-st-waiting-fg: #92400e;
+  --color-st-waiting-dot: #d97706;
+  --color-st-attention-bg: #fee2e2;
+  --color-st-attention-fg: #b91c1c;
+  --color-st-attention-dot: #dc2626;
+  --color-st-done-bg: #dcfce7;
+  --color-st-done-fg: #166534;
+  --color-st-done-dot: #16a34a;
+  --color-st-stopped-bg: #eef0f3;
+  --color-st-stopped-fg: #475467;
+  --color-st-stopped-dot: #98a2b3;
+
+  --radius-card: 0.75rem;
+  --radius-panel: 0.875rem;
+  --radius-control: 0.5rem;
+
+  --animate-soft-pulse: soft-pulse 1.6s ease-in-out infinite;
+  @keyframes soft-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.8); }
+  }
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+summary::-webkit-details-marker { display: none; }
+
+dialog::backdrop { background: rgb(15 23 42 / 0.45); }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse, .animate-soft-pulse, .animate-spin { animation: none !important; }
+}

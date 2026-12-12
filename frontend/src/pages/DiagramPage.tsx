@@ -3,21 +3,32 @@ import { Link, useParams } from "react-router-dom";
 import { api, DiagramFull, GraphNode } from "../api";
 import { DiagramViewer } from "../DiagramViewer";
 import { SourceView } from "../SourceView";
+import { useToast } from "../components/Toast";
+import { Button, CARD, Icon, PageHeader, Skeleton, Spinner, StatusBadge } from "../components/ui";
 import { usePoll } from "../usePoll";
 
 export default function DiagramPage() {
   const { id, cid } = useParams();
   const repoId = Number(id), componentId = Number(cid);
   const [d, setD] = useState<DiagramFull | null>(null);
-  const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<{ file: string; line: number | null } | null>(null);
   const [selected, setSelected] = useState<GraphNode | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const toast = useToast();
 
-  const load = useCallback(() => api.diagram(componentId).then(setD).catch((e) => setErr(e.message)), [componentId]);
+  const load = useCallback(() => api.diagram(componentId).then(setD).catch((e) => toast(e.message, "error")), [componentId, toast]);
   useEffect(() => { load(); }, [load]);
   usePoll(load, 2000, d?.status === "pending");
 
-  const regenerate = async () => { setErr(null); try { await api.generate(componentId, true); load(); } catch (e) { setErr((e as Error).message); } };
+  const pending = d?.status === "pending";
+  useEffect(() => {
+    if (!pending) return;
+    setElapsed(0);
+    const t = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [pending]);
+
+  const regenerate = async () => { try { await api.generate(componentId, true); toast("Regenerating…"); load(); } catch (e) { toast((e as Error).message, "error"); } };
 
   const onNode = useCallback((nid: string) => {
     const node = d?.graph.nodes[Number(nid.slice(1))];
@@ -27,44 +38,46 @@ export default function DiagramPage() {
   }, [d]);
 
   const c = d?.component;
+  const status = d ? (d.status === "ready" && d.stale ? "stale" : d.status) : "";
   return (
-    <div className="space-y-4">
-      <Link to={`/repos/${repoId}`} className="text-sm text-slate-500 hover:underline">← entry points</Link>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold">{c?.name}</h1>
-          <div className="font-mono text-xs text-slate-500">{c?.file}{c?.line ? `:${c.line}` : ""}</div>
+    <div className="flex min-w-0 flex-col gap-5">
+      <Link to={`/repos/${repoId}`} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted no-underline hover:text-ink"><Icon name="arrowLeft" />Entry points</Link>
+      <PageHeader title={c?.name ?? <Skeleton className="h-8 w-64" />}
+        subtitle={<span className="font-mono text-xs">{c?.file}{c?.line ? `:${c.line}` : ""}</span>}
+        aside={<div className="flex items-center gap-3">{status && <StatusBadge status={status} />}<Button variant="secondary" onClick={regenerate} disabled={pending}>Regenerate</Button></div>} />
+      {pending && (
+        <div className={`${CARD} flex items-center gap-3 border-brand-ring bg-brand-soft p-4 text-sm text-st-running-fg`}>
+          <Spinner className="h-5 w-5" />
+          <div>Tracing the code path… <span className="tabular-nums">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</span>
+            <div className="text-xs text-muted">This usually takes 1–3 minutes. You can leave this page; the result is saved.</div></div>
         </div>
-        <button onClick={regenerate} disabled={d?.status === "pending"} className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm disabled:opacity-40">Regenerate</button>
-      </div>
-      {err && <p className="text-sm text-red-600">{err}</p>}
-      {d?.status === "pending" && <p className="rounded bg-blue-50 p-3 text-sm text-blue-900">Tracing the code path… this can take a few minutes.</p>}
-      {d?.status === "failed" && <p className="rounded bg-red-50 p-3 text-sm text-red-700">Generation failed: {d.error}</p>}
-      {d?.stale && <p className="rounded bg-amber-50 p-3 text-sm text-amber-800">Source files used by this diagram have changed since it was generated. Regenerate to refresh it.</p>}
+      )}
+      {d?.status === "failed" && <p role="alert" className="rounded-control border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Generation failed: {d.error}</p>}
+      {d?.stale && <p className="rounded-control border border-warn-line bg-warn-bg px-3 py-2 text-sm text-warn-fg">Source files used by this diagram have changed since it was generated. Regenerate to refresh it.</p>}
       {d?.status === "ready" && (
         <div className="grid gap-4 lg:grid-cols-[1fr_420px]">
-          <div className="space-y-3">
-            {d.summary && <p className="rounded border border-slate-200 bg-white p-3 text-sm">{d.summary}</p>}
-            <div className="rounded border border-slate-200 bg-white p-3">
+          <div className="flex min-w-0 flex-col gap-3">
+            {d.summary && <p className={`${CARD} m-0 p-4 text-sm leading-relaxed text-body`}>{d.summary}</p>}
+            <div className={`${CARD} p-3`}>
               <DiagramViewer code={d.mermaid} onNodeClick={onNode}
                 footer={` Click a node to open its source. Dashed arrows are asynchronous or inferred (“?”) links. Generated with ${d.cli}${d.model ? ` / ${d.model}` : ""}.`} />
             </div>
           </div>
-          <div className="space-y-3">
+          <div className="flex min-w-0 flex-col gap-3">
             {selected && (
-              <div className="rounded border border-slate-200 bg-white p-3 text-sm">
-                <div className="font-medium">{selected.label} <span className="text-xs text-slate-500">({selected.type})</span></div>
-                {selected.summary && <p className="text-xs text-slate-600">{selected.summary}</p>}
-                {!selected.file && <p className="text-xs text-slate-400">Not implemented in this repository.</p>}
+              <div className={`${CARD} p-4 text-sm`}>
+                <div className="font-semibold">{selected.label} <span className="text-xs font-normal text-subtle">({selected.type})</span></div>
+                {selected.summary && <p className="mb-0 mt-1 text-xs text-muted">{selected.summary}</p>}
+                {!selected.file && <p className="mb-0 mt-1 text-xs text-subtle">Not implemented in this repository.</p>}
               </div>
             )}
             {open && <SourceView repoId={repoId} file={open.file} line={open.line} onClose={() => setOpen(null)} />}
             {!open && (
-              <ul className="rounded border border-slate-200 bg-white text-sm">
+              <ul className={`${CARD} m-0 list-none overflow-hidden p-0 text-sm`}>
                 {d.graph.nodes.map((n, i) => (
-                  <li key={n.id} className="border-b border-slate-100 last:border-0">
-                    <button onClick={() => onNode(`n${i}`)} className="flex w-full justify-between gap-2 px-3 py-1.5 text-left hover:bg-slate-50">
-                      <span className="truncate">{n.label}</span><span className="text-xs text-slate-400">{n.type}</span>
+                  <li key={n.id} className="border-b border-line last:border-0">
+                    <button onClick={() => onNode(`n${i}`)} className="flex w-full justify-between gap-2 px-4 py-2 text-left transition-colors hover:bg-slate-50">
+                      <span className="truncate">{n.label}</span><span className="text-xs text-subtle">{n.type}</span>
                     </button>
                   </li>
                 ))}

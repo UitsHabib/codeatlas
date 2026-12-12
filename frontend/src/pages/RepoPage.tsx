@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, Component, ErResult, Scan, TableRow } from "../api";
 import { DiagramViewer } from "../DiagramViewer";
+import { useToast } from "../components/Toast";
+import { Button, CARD, EmptyState, FIELD, HEADING, Icon, KindChip, MultiSelect, PageHeader, ProgressBar, Skeleton, StatusBadge } from "../components/ui";
 import { usePoll } from "../usePoll";
 
 const KINDS = ["api", "worker", "consumer", "scheduler", "other"];
@@ -12,47 +14,48 @@ export default function RepoPage() {
   const [repo, setRepo] = useState<Awaited<ReturnType<typeof api.repo>> | null>(null);
   const [scans, setScans] = useState<Scan[]>([]);
   const [tab, setTab] = useState<Tab>("entry");
-  const [err, setErr] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+  const toast = useToast();
 
   const loadScans = useCallback(() => {
-    api.scans(id).then(setScans).catch((e) => setErr(e.message));
-    api.repo(id).then(setRepo).catch((e) => setErr(e.message));
-  }, [id]);
+    api.scans(id).then(setScans).catch((e) => toast(e.message, "error"));
+    api.repo(id).then(setRepo).catch((e) => toast(e.message, "error"));
+  }, [id, toast]);
   useEffect(loadScans, [loadScans]);
   const running = scans[0]?.status === "running";
   usePoll(loadScans, 2000, running);
 
   const scan = async (mode: "full" | "incremental") => {
-    setErr(null);
-    try { await api.scan(id, mode); loadScans(); } catch (e) { setErr((e as Error).message); }
+    setStarting(true);
+    try { await api.scan(id, mode); toast("Scan started"); loadScans(); } catch (e) { toast((e as Error).message, "error"); }
+    setStarting(false);
   };
   const last = scans[0];
+  const entryCount = repo ? Object.values(repo.kinds).reduce((a, b) => a + b, 0) : 0;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <Link to="/" className="text-sm text-slate-500 hover:underline">← repositories</Link>
-          <h1 className="text-xl font-semibold">{repo?.name}</h1>
-          <div className="font-mono text-xs text-slate-500">{repo?.path}</div>
-        </div>
-        <div className="flex gap-2">
-          <button disabled={running} onClick={() => scan("incremental")} className="rounded bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-40">
-            {last ? "Rescan changes" : "Scan repository"}
-          </button>
-          <button disabled={running} onClick={() => scan("full")} className="rounded border border-slate-300 bg-white px-3 py-2 text-sm disabled:opacity-40">Full rescan</button>
-        </div>
-      </div>
-      {err && <p className="text-sm text-red-600">{err}</p>}
+    <div className="flex min-w-0 flex-col gap-5">
+      <Link to="/" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted no-underline hover:text-ink"><Icon name="arrowLeft" />Repositories</Link>
+      <PageHeader title={repo?.name ?? <Skeleton className="h-8 w-48" />} subtitle={<span className="font-mono text-xs">{repo?.path}</span>}
+        aside={
+          <div className="flex gap-2">
+            <Button loading={starting || running} onClick={() => scan("incremental")}>{running ? "Scanning…" : last ? "Rescan changes" : "Scan repository"}</Button>
+            <Button variant="secondary" disabled={running || starting} onClick={() => scan("full")}>Full rescan</Button>
+          </div>
+        } />
       {running && last && (
-        <div className="rounded bg-blue-50 p-3 text-sm text-blue-900">
-          Scanning… {last.batches_done}/{last.batches_total} batches · {last.components_found} entry points · {last.tables_found} tables
-          <div className="mt-2 h-1.5 rounded bg-blue-200"><div className="h-1.5 rounded bg-blue-600" style={{ width: `${last.batches_total ? (100 * last.batches_done) / last.batches_total : 5}%` }} /></div>
+        <div className={`${CARD} flex flex-col gap-2 border-brand-ring bg-brand-soft p-4`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <StatusBadge status="running" />
+            <span className="text-muted">{last.batches_done}/{last.batches_total} batches · {last.components_found} entry points · {last.tables_found} tables</span>
+          </div>
+          <ProgressBar done={last.batches_done} total={last.batches_total} />
         </div>
       )}
-      <nav className="flex gap-4 border-b border-slate-200 text-sm">
-        {([["entry", `Entry points${repo ? ` (${Object.values(repo.kinds).reduce((a, b) => a + b, 0)})` : ""}`], ["db", `Database${repo ? ` (${repo.tables})` : ""}`], ["scans", "Scans"]] as [Tab, string][]).map(([t, label]) => (
-          <button key={t} onClick={() => setTab(t)} className={`-mb-px border-b-2 px-1 pb-2 ${tab === t ? "border-slate-900 font-medium" : "border-transparent text-slate-500"}`}>{label}</button>
+      <nav className="flex gap-1 border-b border-line" role="tablist">
+        {([["entry", `Entry points${repo ? ` · ${entryCount}` : ""}`], ["db", `Database${repo ? ` · ${repo.tables}` : ""}`], ["scans", `Scans · ${scans.length}`]] as [Tab, string][]).map(([t, label]) => (
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+            className={`-mb-px min-h-10 border-b-2 px-3 text-sm font-medium transition-colors ${tab === t ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink"}`}>{label}</button>
         ))}
       </nav>
       {tab === "entry" && <EntryPoints repoId={id} refreshKey={last?.status ?? ""} />}
@@ -64,10 +67,9 @@ export default function RepoPage() {
 
 function DiagramBadge({ c }: { c: Component }) {
   const d = c.diagram;
-  if (!d) return <span className="text-slate-400">—</span>;
-  if (d.status === "pending") return <span className="text-blue-600">generating…</span>;
-  if (d.status === "failed") return <span className="text-red-600" title={d.error ?? ""}>failed</span>;
-  return d.stale ? <span className="text-amber-600">stale</span> : <span className="text-green-700">ready</span>;
+  if (!d) return <span className="text-xs text-subtle">Not generated</span>;
+  if (d.status === "ready" && d.stale) return <StatusBadge status="stale" />;
+  return <span title={d.error ?? ""}><StatusBadge status={d.status} /></span>;
 }
 
 function EntryPoints({ repoId, refreshKey }: { repoId: number; refreshKey: string }) {
@@ -76,79 +78,75 @@ function EntryPoints({ repoId, refreshKey }: { repoId: number; refreshKey: strin
   const [diagram, setDiagram] = useState("");
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ total: number; items: Component[] }>({ total: 0, items: [] });
+  const [loaded, setLoaded] = useState(false);
   const [sel, setSel] = useState<Set<number>>(new Set());
-  const [err, setErr] = useState<string | null>(null);
+  const toast = useToast();
   const limit = 100;
 
   const load = useCallback(() => {
-    api.components(repoId, { q, kind: kinds, diagram, limit, offset: page * limit }).then(setData).catch((e) => setErr(e.message));
-  }, [repoId, q, kinds, diagram, page]);
+    api.components(repoId, { q, kind: kinds, diagram, limit, offset: page * limit }).then((d) => { setData(d); setLoaded(true); }).catch((e) => toast(e.message, "error"));
+  }, [repoId, q, kinds, diagram, page, toast]);
   useEffect(() => { const t = setTimeout(load, 200); return () => clearTimeout(t); }, [load, refreshKey]);
   useEffect(() => setPage(0), [q, kinds, diagram]);
   usePoll(load, 2500, data.items.some((c) => c.diagram?.status === "pending"));
 
   const toggle = (id: number) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const generate = async (ids: number[]) => {
-    setErr(null);
-    try { await api.generateMany(repoId, ids); setSel(new Set()); load(); } catch (e) { setErr((e as Error).message); }
+    try { await api.generateMany(repoId, ids); setSel(new Set()); toast(`Generating ${ids.length} diagram${ids.length > 1 ? "s" : ""}…`); load(); } catch (e) { toast((e as Error).message, "error"); }
   };
   const allOnPage = data.items.length > 0 && data.items.every((c) => sel.has(c.id));
+  const states = [["none", "Not generated"], ["ready", "Generated"], ["pending", "Generating"], ["failed", "Failed"]];
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, route, file, handler…" className={`${FIELD} w-full`} />
       <div className="flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, route, file, handler…" className="w-72 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm" />
-        {KINDS.map((k) => (
-          <button key={k} onClick={() => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]))}
-            className={`rounded-full border px-3 py-1 text-xs ${kinds.includes(k) ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white"}`}>{k}</button>
-        ))}
-        <select value={diagram} onChange={(e) => setDiagram(e.target.value)} className="rounded border border-slate-300 bg-white px-2 py-1.5 text-sm">
-          <option value="">any diagram state</option><option value="none">not generated</option><option value="ready">generated</option>
-          <option value="pending">generating</option><option value="failed">failed</option>
-        </select>
-        <button disabled={!sel.size} onClick={() => generate([...sel])} className="ml-auto rounded bg-indigo-600 px-3 py-1.5 text-sm text-white disabled:opacity-40">
-          Generate diagrams for {sel.size} selected
-        </button>
+        <MultiSelect label="Kind" options={KINDS.map((k) => ({ value: k, label: k }))} selected={kinds} onChange={setKinds} />
+        <MultiSelect label="Diagram" options={states.map(([value, label]) => ({ value, label }))} selected={diagram ? [diagram] : []} onChange={(v) => setDiagram(v[v.length - 1] ?? "")} />
+        {(kinds.length > 0 || diagram) && <button onClick={() => { setKinds([]); setDiagram(""); }} className="min-h-10 px-2 text-sm text-brand hover:underline">Clear filters</button>}
+        <Button className="ml-auto" disabled={!sel.size} onClick={() => generate([...sel])}>Generate diagrams{sel.size ? ` (${sel.size})` : ""}</Button>
       </div>
-      {err && <p className="text-sm text-red-600">{err}</p>}
-      <div className="overflow-hidden rounded border border-slate-200 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-100 text-left text-xs uppercase text-slate-500">
-            <tr>
-              <th className="w-8 p-2"><input type="checkbox" checked={allOnPage} onChange={() => setSel(allOnPage ? new Set() : new Set(data.items.map((c) => c.id)))} /></th>
-              <th className="p-2">Kind</th><th className="p-2">Entry point</th><th className="p-2">Location</th><th className="p-2">Diagram</th><th className="w-40 p-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((c) => (
-              <tr key={c.id} className="border-t border-slate-100 align-top">
-                <td className="p-2"><input type="checkbox" checked={sel.has(c.id)} onChange={() => toggle(c.id)} /></td>
-                <td className="p-2"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{c.kind}</span></td>
-                <td className="p-2">
-                  <div className="font-medium">{c.name}</div>
-                  {c.description && <div className="text-xs text-slate-500">{c.description}</div>}
-                </td>
-                <td className="p-2 font-mono text-xs text-slate-500">{c.file}{c.line ? `:${c.line}` : ""}</td>
-                <td className="p-2 text-xs"><DiagramBadge c={c} /></td>
-                <td className="p-2 text-right text-xs">
-                  {c.diagram?.status === "ready" || c.diagram?.status === "pending" ? (
-                    <Link to={`/repos/${repoId}/components/${c.id}`} className="text-indigo-600 hover:underline">view</Link>
-                  ) : (
-                    <button onClick={() => generate([c.id])} className="text-indigo-600 hover:underline">{c.diagram ? "retry" : "generate"}</button>
-                  )}
-                </td>
+      {!loaded ? <Skeleton className="h-64" /> : data.items.length === 0 ? (
+        <EmptyState>{data.total === 0 && !q && !kinds.length && !diagram ? "No entry points yet. Run a scan." : "No entry points match your filters."}</EmptyState>
+      ) : (
+        <div className={`${CARD} overflow-x-auto`}>
+          <table className="w-full text-sm">
+            <thead className={`${HEADING} bg-page text-left`}>
+              <tr>
+                <th className="w-10 p-3"><input type="checkbox" aria-label="Select all" checked={allOnPage} onChange={() => setSel(allOnPage ? new Set() : new Set(data.items.map((c) => c.id)))} /></th>
+                <th className="p-3">Kind</th><th className="p-3">Entry point</th><th className="p-3">Location</th><th className="p-3">Diagram</th><th className="w-28 p-3" />
               </tr>
-            ))}
-            {!data.items.length && <tr><td colSpan={6} className="p-6 text-center text-slate-500">No entry points{data.total === 0 ? " yet. Run a scan." : " match."}</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      <div className="flex items-center justify-between text-xs text-slate-500">
+            </thead>
+            <tbody>
+              {data.items.map((c) => (
+                <tr key={c.id} className={`border-t border-line align-top transition-colors hover:bg-slate-50/70 ${sel.has(c.id) ? "bg-brand-soft/60" : ""}`}>
+                  <td className="p-3"><input type="checkbox" checked={sel.has(c.id)} onChange={() => toggle(c.id)} /></td>
+                  <td className="p-3"><KindChip kind={c.kind} /></td>
+                  <td className="p-3">
+                    <div className="font-medium text-ink">{c.name}</div>
+                    {c.description && <div className="mt-0.5 text-xs text-muted">{c.description}</div>}
+                  </td>
+                  <td className="p-3 font-mono text-xs text-subtle">{c.file}{c.line ? `:${c.line}` : ""}</td>
+                  <td className="p-3"><DiagramBadge c={c} /></td>
+                  <td className="p-3 text-right">
+                    {c.diagram?.status === "ready" || c.diagram?.status === "pending" ? (
+                      <Link to={`/repos/${repoId}/components/${c.id}`} className="text-[13px] font-semibold text-brand no-underline hover:underline">View</Link>
+                    ) : (
+                      <button onClick={() => generate([c.id])} className="text-[13px] font-semibold text-brand hover:underline">{c.diagram ? "Retry" : "Generate"}</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="flex items-center justify-between text-[13px] text-muted">
         <span>{data.total} entry points</span>
-        <span className="space-x-2">
-          <button disabled={page === 0} onClick={() => setPage(page - 1)} className="disabled:opacity-30">‹ prev</button>
-          <span>page {page + 1} / {Math.max(1, Math.ceil(data.total / limit))}</span>
-          <button disabled={(page + 1) * limit >= data.total} onClick={() => setPage(page + 1)} className="disabled:opacity-30">next ›</button>
+        <span className="flex items-center gap-2">
+          <Button size="sm" variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Prev</Button>
+          <span>Page {page + 1} / {Math.max(1, Math.ceil(data.total / limit))}</span>
+          <Button size="sm" variant="secondary" disabled={(page + 1) * limit >= data.total} onClick={() => setPage(page + 1)}>Next</Button>
         </span>
       </div>
     </div>
@@ -162,53 +160,54 @@ function Database({ repoId, refreshKey }: { repoId: number; refreshKey: string }
   const [depth, setDepth] = useState(1);
   const [columns, setColumns] = useState(true);
   const [er, setEr] = useState<ErResult | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
-  useEffect(() => { api.tables(repoId, q).then(setTables).catch((e) => setErr(e.message)); }, [repoId, q, refreshKey]);
+  useEffect(() => { api.tables(repoId, q).then(setTables).catch((e) => toast(e.message, "error")); }, [repoId, q, refreshKey, toast]);
 
   const show = () => {
-    setErr(null);
-    api.er(repoId, focus, depth, columns).then(setEr).catch((e) => { setEr(null); setErr(e.message); });
+    setBusy(true);
+    api.er(repoId, focus, depth, columns).then(setEr).catch((e) => { setEr(null); toast(e.message, "error"); }).finally(() => setBusy(false));
   };
 
   return (
     <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-      <div className="space-y-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tables…" className="w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm" />
-        <div className="max-h-[60vh] overflow-auto rounded border border-slate-200 bg-white">
+      <div className="flex flex-col gap-3">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tables…" className={`${FIELD} w-full`} />
+        <div className={`${CARD} max-h-[55vh] overflow-auto`}>
           {tables.map((t) => (
-            <label key={t.name} className="flex cursor-pointer items-center gap-2 border-b border-slate-100 px-3 py-1.5 text-sm hover:bg-slate-50">
+            <label key={t.name} className={`flex cursor-pointer items-center gap-2 border-b border-line px-3 py-2 text-sm last:border-0 hover:bg-slate-50 ${focus.includes(t.name) ? "bg-brand-soft" : ""}`}>
               <input type="checkbox" checked={focus.includes(t.name)} onChange={() => setFocus((f) => (f.includes(t.name) ? f.filter((x) => x !== t.name) : [...f, t.name]))} />
-              <span className="flex-1 truncate">{t.name}</span>
-              <span className="text-xs text-slate-400">{t.columns} cols · {t.relations} rel</span>
+              <span className="flex-1 truncate font-medium">{t.name}</span>
+              <span className="text-xs text-subtle">{t.columns} cols · {t.relations} rel</span>
             </label>
           ))}
-          {!tables.length && <p className="p-4 text-sm text-slate-500">No tables discovered.</p>}
+          {!tables.length && <p className="p-4 text-sm text-muted">No tables discovered.</p>}
         </div>
-        <label className="flex items-center gap-2 text-sm">Neighbour depth
-          <select value={depth} onChange={(e) => setDepth(Number(e.target.value))} className="rounded border border-slate-300 bg-white px-1">{[0, 1, 2, 3].map((d) => <option key={d}>{d}</option>)}</select>
-        </label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={columns} onChange={(e) => setColumns(e.target.checked)} /> Show columns</label>
-        <button onClick={show} disabled={!tables.length} className="w-full rounded bg-indigo-600 px-3 py-2 text-sm text-white disabled:opacity-40">
-          {focus.length ? `Show ${focus.length} table(s) + neighbours` : "Show entire database"}
-        </button>
+        <div className={`${CARD} flex flex-col gap-3 p-3`}>
+          <label className="flex items-center justify-between text-sm">Neighbour depth
+            <select value={depth} onChange={(e) => setDepth(Number(e.target.value))} className={`${FIELD} min-h-9`}>{[0, 1, 2, 3].map((d) => <option key={d}>{d}</option>)}</select>
+          </label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={columns} onChange={(e) => setColumns(e.target.checked)} /> Show columns</label>
+          <Button loading={busy} onClick={show} disabled={!tables.length}>{focus.length ? `Show ${focus.length} table(s) + neighbours` : "Show entire database"}</Button>
+        </div>
       </div>
-      <div className="min-h-64 rounded border border-slate-200 bg-white p-3">
-        {err && <p className="text-sm text-red-600">{err}</p>}
-        {er?.truncated && <p className="mb-2 rounded bg-amber-50 p-2 text-xs text-amber-800">Showing the {er.tables.length} most-connected of {er.total_tables} tables. Select tables to focus.</p>}
-        {er ? <DiagramViewer code={er.mermaid} /> : <p className="text-sm text-slate-500">Pick tables (or none for everything) and press the button.</p>}
+      <div className={`${CARD} min-h-64 p-4`}>
+        {er?.truncated && <p className="mb-3 rounded-control border border-warn-line bg-warn-bg px-3 py-2 text-xs text-warn-fg">Showing the {er.tables.length} most-connected of {er.total_tables} tables. Select tables to focus.</p>}
+        {er ? <DiagramViewer code={er.mermaid} /> : <EmptyState>Pick tables (or none for everything) and press the button.</EmptyState>}
       </div>
     </div>
   );
 }
 
 function ScanList({ scans }: { scans: Scan[] }) {
+  if (!scans.length) return <EmptyState>No scans yet.</EmptyState>;
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-3">
       {scans.map((s) => (
-        <div key={s.id} className="rounded border border-slate-200 bg-white p-3 text-sm">
-          <div className="flex justify-between"><b>#{s.id} {s.mode}</b><span>{s.status}</span></div>
-          <div className="text-xs text-slate-500">
+        <div key={s.id} className={`${CARD} p-4 text-sm`}>
+          <div className="flex items-center justify-between"><b>#{s.id} · {s.mode}</b><StatusBadge status={s.status} /></div>
+          <div className="mt-1.5 text-xs text-muted">
             {new Date(s.started_at).toLocaleString()} · {s.commit_sha?.slice(0, 8) ?? "no git"} · {s.files_changed} files analysed of {s.files_candidate} candidates ({s.files_total} total) · {s.batches_done}/{s.batches_total} batches
           </div>
           {s.errors.map((e, i) => <div key={i} className="mt-1 text-xs text-red-600">batch {e.batch ?? "-"}: {e.error}</div>)}

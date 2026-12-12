@@ -1,44 +1,59 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, Repo } from "../api";
+import { Button } from "../components/ui";
+import { CARD, EmptyState, FIELD, PageHeader, ProgressBar, Skeleton, StatusBadge } from "../components/ui";
+import { useToast } from "../components/Toast";
 import { usePoll } from "../usePoll";
 
 export default function Repos() {
-  const [repos, setRepos] = useState<Repo[]>([]);
+  const [repos, setRepos] = useState<Repo[] | null>(null);
   const [path, setPath] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const load = useCallback(() => api.repos().then(setRepos).catch((e) => setErr(e.message)), []);
+  const [adding, setAdding] = useState(false);
+  const toast = useToast();
+  const load = useCallback(() => api.repos().then(setRepos).catch((e) => toast(e.message, "error")), [toast]);
   useEffect(() => { load(); }, [load]);
-  usePoll(load, 3000, repos.some((r) => r.last_scan?.status === "running"));
+  usePoll(load, 3000, !!repos?.some((r) => r.last_scan?.status === "running"));
 
   const add = async (e: FormEvent) => {
     e.preventDefault();
-    setErr(null);
-    try { await api.addRepo(path); setPath(""); load(); } catch (e) { setErr((e as Error).message); }
+    setAdding(true);
+    try { await api.addRepo(path); setPath(""); toast("Repository added"); load(); } catch (e) { toast((e as Error).message, "error"); }
+    setAdding(false);
   };
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={add} className="flex gap-2">
+    <div className="flex min-w-0 flex-col gap-6">
+      <PageHeader title="Repositories" subtitle="Add a cloned repo, scan it, then generate diagrams only for the flows you care about."
+        aside={repos && <span className="text-[13px] text-muted">{repos.length} repositories</span>} />
+      <form onSubmit={add} className={`${CARD} flex flex-wrap gap-2 p-3`}>
         <input value={path} onChange={(e) => setPath(e.target.value)} placeholder="/absolute/path/to/cloned/repo"
-          className="flex-1 rounded border border-slate-300 bg-white px-3 py-2 font-mono text-sm" />
-        <button disabled={!path.trim()} className="rounded bg-slate-900 px-4 py-2 text-sm text-white disabled:opacity-40">Add repository</button>
+          className={`${FIELD} min-w-0 flex-1 font-mono`} />
+        <Button type="submit" loading={adding} disabled={!path.trim()}>Add repository</Button>
       </form>
-      {err && <p className="text-sm text-red-600">{err}</p>}
+      {!repos && <div className="grid gap-3 md:grid-cols-2">{[0, 1].map((i) => <Skeleton key={i} className="h-28" />)}</div>}
       <div className="grid gap-3 md:grid-cols-2">
-        {repos.map((r) => (
-          <Link key={r.id} to={`/repos/${r.id}`} className="rounded border border-slate-200 bg-white p-4 hover:border-slate-400">
-            <div className="font-medium">{r.name}</div>
-            <div className="truncate font-mono text-xs text-slate-500">{r.path}</div>
-            {!r.exists && <div className="text-xs text-red-600">folder not found</div>}
-            <div className="mt-2 text-sm text-slate-600">
-              {r.components} entry points · {r.tables} tables ·{" "}
-              {r.last_scan ? `scan ${r.last_scan.status}${r.last_scan.status === "running" ? ` ${r.last_scan.batches_done}/${r.last_scan.batches_total}` : ""}` : "not scanned"}
-            </div>
-          </Link>
-        ))}
-        {!repos.length && <p className="text-sm text-slate-500">Add a cloned repository to begin.</p>}
+        {repos?.map((r) => {
+          const s = r.last_scan;
+          return (
+            <Link key={r.id} to={`/repos/${r.id}`}
+              className={`${CARD} flex flex-col gap-2 p-4 text-ink no-underline transition-all duration-150 hover:-translate-y-px hover:shadow-[0_6px_20px_rgba(14,21,37,.08)]`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-[15px] font-semibold">{r.name}</span>
+                {s ? <StatusBadge status={s.status} /> : <span className="text-xs text-subtle">Not scanned</span>}
+              </div>
+              <div className="truncate font-mono text-xs text-subtle">{r.path}</div>
+              {!r.exists && <div className="text-xs font-medium text-red-600">Folder not found</div>}
+              {s?.status === "running" && <ProgressBar done={s.batches_done} total={s.batches_total} />}
+              <div className="mt-1 flex gap-4 text-[13px] text-muted">
+                <span><b className="text-ink">{r.components}</b> entry points</span>
+                <span><b className="text-ink">{r.tables}</b> tables</span>
+              </div>
+            </Link>
+          );
+        })}
       </div>
+      {repos?.length === 0 && <EmptyState>Add a cloned repository to begin.</EmptyState>}
     </div>
   );
 }
