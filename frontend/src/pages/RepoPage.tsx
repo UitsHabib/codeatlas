@@ -4,7 +4,7 @@ import { api, Component, ErResult, Scan, TableRow } from "../api";
 import { DiagramViewer } from "../DiagramViewer";
 import { useToast } from "../components/Toast";
 import { Button, CARD, EmptyState, FIELD, HEADING, Icon, KindChip, MultiSelect, PageHeader, ProgressBar, Skeleton, StatusBadge } from "../components/ui";
-import { useProvider } from "../components/ProviderContext";
+import { ProviderSelect, useProvider } from "../components/ProviderContext";
 import { usePoll } from "../usePoll";
 
 const KINDS = ["api", "worker", "consumer", "scheduler", "other"];
@@ -40,7 +40,8 @@ export default function RepoPage() {
       <Link to="/" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted no-underline hover:text-ink"><Icon name="arrowLeft" />Repositories</Link>
       <PageHeader title={repo?.name ?? <Skeleton className="h-8 w-48" />} subtitle={<span className="font-mono text-xs">{repo?.path}</span>}
         aside={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ProviderSelect />
             <Button loading={starting || running} onClick={() => scan("incremental")}>{running ? "Scanning…" : last ? "Rescan changes" : "Scan repository"}</Button>
             <Button variant="secondary" disabled={running || starting} onClick={() => scan("full")}>Full rescan</Button>
           </div>
@@ -107,7 +108,8 @@ function EntryPoints({ repoId, refreshKey }: { repoId: number; refreshKey: strin
         <MultiSelect label="Kind" options={KINDS.map((k) => ({ value: k, label: k }))} selected={kinds} onChange={setKinds} />
         <MultiSelect label="Diagram" options={states.map(([value, label]) => ({ value, label }))} selected={diagram ? [diagram] : []} onChange={(v) => setDiagram(v[v.length - 1] ?? "")} />
         {(kinds.length > 0 || diagram) && <button onClick={() => { setKinds([]); setDiagram(""); }} className="min-h-10 px-2 text-sm text-brand hover:underline">Clear filters</button>}
-        <Button className="ml-auto" disabled={!sel.size} onClick={() => generate([...sel])}>Generate diagrams{sel.size ? ` (${sel.size})` : ""}</Button>
+        <ProviderSelect className="ml-auto" />
+        <Button disabled={!sel.size} onClick={() => generate([...sel])}>Generate diagrams{sel.size ? ` (${sel.size})` : ""}</Button>
       </div>
       {!loaded ? <Skeleton className="h-64" /> : data.items.length === 0 ? (
         <EmptyState>{data.total === 0 && !q && !kinds.length && !diagram ? "No entry points yet. Run a scan." : "No entry points match your filters."}</EmptyState>

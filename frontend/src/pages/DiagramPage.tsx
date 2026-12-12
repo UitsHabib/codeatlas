@@ -5,7 +5,7 @@ import { DiagramViewer } from "../DiagramViewer";
 import { SourceView } from "../SourceView";
 import { useToast } from "../components/Toast";
 import { Button, CARD, Icon, PageHeader, Skeleton, Spinner, StatusBadge } from "../components/ui";
-import { useProvider } from "../components/ProviderContext";
+import { ProviderSelect, useProvider } from "../components/ProviderContext";
 import { usePoll } from "../usePoll";
 
 export default function DiagramPage() {
@@ -46,7 +46,7 @@ export default function DiagramPage() {
       <Link to={`/repos/${repoId}`} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted no-underline hover:text-ink"><Icon name="arrowLeft" />Entry points</Link>
       <PageHeader title={c?.name ?? <Skeleton className="h-8 w-64" />}
         subtitle={<span className="font-mono text-xs">{c?.file}{c?.line ? `:${c.line}` : ""}</span>}
-        aside={<div className="flex items-center gap-3">{status && <StatusBadge status={status} />}<Button variant="secondary" onClick={regenerate} disabled={pending}>Regenerate</Button></div>} />
+        aside={<div className="flex items-center gap-3">{status && <StatusBadge status={status} />}<ProviderSelect /><Button variant="secondary" onClick={regenerate} disabled={pending}>Regenerate</Button></div>} />
       {pending && (
         <div className={`${CARD} flex items-center gap-3 border-brand-ring bg-brand-soft p-4 text-sm text-st-running-fg`}>
           <Spinner className="h-5 w-5" />
