@@ -19,6 +19,16 @@ _sem: asyncio.Semaphore | None = None
 CLAUDE_TOOLS = ["Read", "Grep", "Glob"]
 COPILOT_TOOLS = ["shell(rg)", "shell(ls)", "shell(git log)", "shell(git show)"]
 
+# If this backend was itself started from inside a Claude Code session, these leak into every
+# spawned CLI and make it behave as a nested child of whatever account/session launched the
+# backend, instead of a fresh one. Stripped before a provider's own env override is applied.
+AMBIENT_CLAUDE_SESSION_VAR_PREFIXES = ("CLAUDE", "AI_AGENT")
+
+
+def _base_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items()
+            if not any(k.startswith(p) for p in AMBIENT_CLAUDE_SESSION_VAR_PREFIXES)}
+
 
 PROMPT_PLACEHOLDER = "{prompt}"
 
@@ -113,7 +123,7 @@ async def run_prompt(prompt: str, cwd: Path, cli: str | None = None, model: str 
         async with _sem:
             try:
                 proc = await asyncio.create_subprocess_exec(
-                    *argv, cwd=str(cwd), env={**os.environ, **provider.env},
+                    *argv, cwd=str(cwd), env={**_base_env(), **provider.env},
                     stdin=asyncio.subprocess.PIPE if stdin_text is not None else asyncio.subprocess.DEVNULL,
                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                 )
