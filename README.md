@@ -2,18 +2,42 @@
 
 On-demand architecture explorer. Point it at a cloned repository: it catalogs entry points (APIs, workers, consumers,
 schedulers) and database tables, persists the catalog, and generates request-flow diagrams and ER diagrams only for what
-you select. Stack mirrors dev-journey-automator: FastAPI + SQLAlchemy/Alembic + Postgres, React/Vite/Tailwind, and the
+you select. FastAPI + SQLAlchemy/Alembic + Postgres on the backend, React/Vite/Tailwind on the frontend, and the
 `copilot` / `claude` CLIs for LLM analysis (read-only tools, run inside the repo; no API keys handled here).
 
-## Run (all on localhost)
+It's a personal, single-user tool meant to run on your own machine — see [Security](#security--scope) below.
+
+## Prerequisites
+
+- [Docker](https://docs.docker.com/get-docker/) (for Postgres)
+- [uv](https://docs.astral.sh/uv/) (Python package manager) and Python 3.11+
+- Node.js 18+
+- One of the following CLIs installed **and already logged in**:
+  - [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli) (`copilot`) — the default, or
+  - [Claude Code CLI](https://docs.claude.com/en/docs/claude-code) (`claude`)
+
+  CodeAtlas shells out to whichever one you pick; it never stores or asks for an API key itself, so auth happens once via
+  the CLI's own `login` flow before you start CodeAtlas.
+
+## Quickstart
 
 ```bash
-docker compose up -d                       # Postgres on :5434
+git clone https://github.com/UitsHabib/codeatlas.git && cd codeatlas
+
+docker compose up -d                           # Postgres on :5434
 cd backend && uv sync
 uv run alembic upgrade head
-uv run uvicorn app.main:app --port 8001    # API
-cd ../frontend && npm install && npm run dev   # UI on :5174
+uv run uvicorn app.main:app --port 8001        # API — leave running in this terminal
 ```
+
+In a second terminal:
+
+```bash
+cd codeatlas/frontend && npm install && npm run dev   # UI on :5174
+```
+
+Open **http://localhost:5174**, add a repository by pasting the **absolute local path** to a repo you already have
+cloned on disk (e.g. `/Users/you/code/some-project`), then **Scan** it and select entry points to generate diagrams.
 
 Config via `CA_*` env vars or `backend/.env` (see `backend/app/config.py`): `CA_CLI` (`copilot` default | `claude`),
 `CA_MODEL`, `CA_MAX_CONCURRENT_LLM` (default 3), `CA_BATCH_MAX_FILES`, `CA_DATABASE_URL`.
@@ -41,6 +65,15 @@ Config via `CA_*` env vars or `backend/.env` (see `backend/app/config.py`): `CA_
 - LLM output is probabilistic: dynamic routes and reflection may be missed or marked `inferred`.
 - Not built: diagram diffing between commits, "which APIs touch table X" query (data is available in the graph), auth.
 
+## Security / scope
+
+CodeAtlas has **no authentication** and is built to run on `localhost` for one person. Don't expose the backend
+(`:8001`) or frontend (`:5174`) to an untrusted network or the internet:
+
+- Adding a repository gives the backend filesystem read access to that path.
+- A custom **AI provider** (see below) runs whatever shell command you configure it with — anyone who can reach the
+  API can trigger that command.
+
 ## Tests
 
 `cd backend && uv run pytest` (SQLite + a fake LLM; no Docker or CLI needed).
@@ -53,3 +86,7 @@ Scans and diagrams run through a headless AI CLI. `claude` and `copilot` are bui
 - **Other CLI**: the command runs as typed; `{prompt}` is substituted, otherwise the prompt goes to stdin and the reply is read from stdout (it must contain a JSON object).
 
 Each provider has a **Test** button. The header dropdown chooses the provider for new scans and diagrams (stored in the browser; the default is `CA_CLI`). The provider used is recorded on each scan and diagram.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
