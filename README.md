@@ -7,6 +7,10 @@ you select. FastAPI + SQLAlchemy/Alembic + Postgres on the backend, React/Vite/T
 
 It's a personal, single-user tool meant to run on your own machine — see [Security](#security--scope) below.
 
+| Request-flow diagram | ER diagram |
+| --- | --- |
+| ![API entry point traced into a request-flow graph](images/api-diagram.png) | ![Database schema rendered as an ER diagram](images/db-diagram.png) |
+
 ## Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) (for Postgres)
