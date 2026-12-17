@@ -19,7 +19,7 @@ export function Mermaid({ code, onNodeClick }: { code: string; onNodeClick?: (id
         setError(null);
         if (onNodeClick) {
           ref.current.querySelectorAll<SVGGElement>("g.node").forEach((g) => {
-            const m = /^flowchart-(n\d+)-/.exec(g.id);
+            const m = /(?:^|-)flowchart-(n\d+)-/.exec(g.id);
             if (!m) return;
             g.style.cursor = "pointer";
             g.addEventListener("click", () => onNodeClick(m[1]));
