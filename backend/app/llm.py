@@ -1,4 +1,4 @@
-"""Headless claude/copilot CLI calls. The agent runs inside the repository with read-only tools and answers with JSON."""
+"""Headless claude/copilot/opencode CLI calls. The agent runs inside the repository with read-only tools and answers with JSON."""
 import asyncio
 import json
 import os
@@ -38,6 +38,12 @@ def build_command(prompt: str, cwd: Path, provider: providers.ProviderConfig, mo
     if provider.kind == "custom":
         uses_arg = any(PROMPT_PLACEHOLDER in part for part in provider.command)
         return [p.replace(PROMPT_PLACEHOLDER, prompt) for p in provider.command], (None if uses_arg else prompt)
+    if provider.kind == "opencode":
+        # A private server is required so OPENCODE_CONFIG_CONTENT (the read-only agent) is picked up. Prompt goes last.
+        cmd = [*provider.command, "run", "--standalone", "--agent", providers.OPENCODE_AGENT, "--format", "json"]
+        if model:
+            cmd += ["--model", model]
+        return [*cmd, prompt], None
     if provider.kind == "claude":
         cmd = [*provider.command, "-p", prompt, "--output-format", "json", "--allowedTools", *CLAUDE_TOOLS,
                "--permission-mode", "default"]
@@ -76,6 +82,23 @@ def extract_reply(kind: str, stdout: str) -> str:
         if res.get("is_error"):
             raise LlmError(f"claude error: {str(res.get('result'))[-1000:]}")
         return str(res["result"])
+    if kind == "opencode":
+        events = _events(stdout)
+        last_tool = max((i for i, e in enumerate(events) if e.get("type") == "tool_use"), default=-1)
+        texts, last_text = [], -1
+        for i, e in enumerate(events[last_tool + 1:], start=last_tool + 1):
+            part = e.get("part")
+            if e.get("type") == "text" and isinstance(part, dict) and str(part.get("text") or "").strip():
+                texts.append(str(part["text"]))
+                last_text = i
+        last_error = max((i for i, e in enumerate(events) if e.get("type") == "error"), default=-1)
+        if last_error >= 0 and last_error > last_text:
+            err = events[last_error].get("error")
+            message = err.get("message") if isinstance(err, dict) else err
+            raise LlmError(f"opencode error: {str(message or err)[:1000]}")
+        if not texts:
+            raise LlmError(f"opencode returned no answer: {stdout[-500:]}")
+        return "\n\n".join(texts)
     msgs = [e.get("data") or {} for e in _events(stdout) if e.get("type") == "assistant.message"]
     last_tool = max((i for i, d in enumerate(msgs) if d.get("toolRequests")), default=-1)
     texts = [str(d.get("content")) for d in msgs[last_tool + 1:] if str(d.get("content") or "").strip()]

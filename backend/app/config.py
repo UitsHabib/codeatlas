@@ -1,14 +1,30 @@
+import sys
+from pathlib import Path
+
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def default_database_path() -> Path:
+    """Per-user data directory. The app bundle is read-only (and signed), so the DB lives here."""
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "CodeAtlas" / "codeatlas.db"
+    return Path.home() / ".local" / "share" / "codeatlas" / "codeatlas.db"
+
+
+def default_database_url() -> str:
+    return f"sqlite+pysqlite:///{default_database_path()}"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="CA_", env_file=".env")
 
-    database_url: str = "postgresql+psycopg://ca:ca@127.0.0.1:5434/ca"
-    cli: str = "copilot"  # CA_CLI: claude | copilot
+    database_url: str = Field(default_factory=default_database_url)
+    cli: str = "copilot"  # CA_CLI: claude | copilot | opencode
     model: str | None = None  # CA_MODEL: passed as --model; unset = the CLI's default
     claude_bin: str = "claude"
     copilot_bin: str = "copilot"
+    opencode_bin: str = "opencode"
     llm_timeout_s: int = 900
     max_concurrent_llm: int = 3
     batch_max_files: int = 10

@@ -1,10 +1,11 @@
+import json
 import subprocess
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import flows, llm, main, mermaid, scan
+from app import flows, llm, main, mermaid, providers, scan, usage
 
 CONTROLLER = "src/orders/controller.ts"
 MIGRATION = "db/001.sql"
@@ -94,8 +95,9 @@ async def test_scan_catalog_diagram_er_and_incremental(api, repo):
     # ER
     er = api.get(f"/api/repos/{rid}/er").json()
     assert 'users ||--o{ orders : "user_id"' in er["mermaid"]
+    assert er["table_defs"][-1]["columns"], er["table_defs"]
     focus = api.get(f"/api/repos/{rid}/er", params={"tables": "users", "depth": 0}).json()
-    assert focus["tables"] == ["users"]
+    assert focus["tables"] == ["users"] and focus["table_defs"][0]["name"] == "users"
 
     # incremental: only the changed controller is re-analysed, the other file is not
     n = len(api.calls)
@@ -133,9 +135,42 @@ def test_custom_provider_crud_and_run(tmp_path):
         "command": "python3 -c \"import sys; print('{\\\"ok\\\": 1}')\" {prompt}"}).json()
     assert made["key"] == "echo-cli" and made["available"]
     assert client.post("/api/ai-providers/echo-cli/test").json()["ok"]
-    assert [p["key"] for p in client.get("/api/ai-providers").json()["providers"]] == ["claude", "copilot", "echo-cli"]
+    assert [p["key"] for p in client.get("/api/ai-providers").json()["providers"]] == ["claude", "copilot", "opencode", "echo-cli"]
     assert client.post("/api/repos/1/scans", json={"cli": "nope"}).status_code in (404, 422)
     import asyncio
     assert asyncio.run(llm.ask_json("hi", tmp_path, "echo-cli")) == {"ok": 1}
     assert client.delete("/api/ai-providers/echo-cli").status_code == 204
     assert client.put("/api/ai-providers/echo-cli", json={"name": "x", "kind": "custom", "command": "x"}).status_code == 404
+
+
+def test_opencode_builtin_provider(tmp_path):
+    p = providers.resolve("opencode")
+    assert p.kind == "opencode" and p.command == ["opencode"]
+    assert p.env["OPENCODE_DISABLE_PROJECT_CONFIG"] == "1"
+    config = json.loads(p.env["OPENCODE_CONFIG_CONTENT"])
+    assert providers.OPENCODE_AGENT in config["agents"]
+    assert {"action": "*", "resource": "*", "effect": "deny"} in config["permissions"]
+    argv, stdin = llm.build_command("trace this", tmp_path, p, "provider/model#variant")
+    assert argv == ["opencode", "run", "--standalone", "--agent", providers.OPENCODE_AGENT, "--format", "json",
+                    "--model", "provider/model#variant", "trace this"]
+    assert stdin is None
+
+    events = "\n".join(json.dumps(e) for e in [
+        {"type": "step_start"},
+        {"type": "tool_use", "part": {"type": "tool", "tool": "read"}},
+        {"type": "step_finish", "part": {"cost": 0.25, "tokens": {"input": 100, "output": 10, "cache": {"read": 50, "write": 5}}}},
+        {"type": "text", "part": {"type": "text", "text": "early prose"}},
+        {"type": "tool_use", "part": {"type": "tool", "tool": "grep"}},
+        {"type": "text", "part": {"type": "text", "text": '{"ok": true}'}},
+        {"type": "step_finish", "part": {"cost": 0.5, "tokens": {"input": 20, "output": 5, "cache": {"read": 10, "write": 0}}}},
+    ])
+    assert llm.extract_reply("opencode", events) == '{"ok": true}'
+    u = usage.extract("opencode", "opencode", events, "requested/model")
+    assert (u.cost_usd, u.input_tokens, u.output_tokens, u.cache_read_tokens, u.cache_write_tokens) == (0.75, 120, 15, 60, 5)
+    assert u.usage_source == "native" and u.model == "requested/model"
+
+    err = json.dumps({"type": "error", "error": {"type": "provider.no-route", "message": "Model unavailable: x/y"}})
+    with pytest.raises(llm.LlmError, match="Model unavailable"):
+        llm.extract_reply("opencode", err)
+    with pytest.raises(llm.LlmError, match="no answer"):
+        llm.extract_reply("opencode", json.dumps({"type": "step_start"}))

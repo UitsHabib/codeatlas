@@ -12,6 +12,7 @@ export function Spinner({ className = "h-4 w-4" }: { className?: string }) {
 const VARIANTS = {
   primary: "bg-brand text-white hover:bg-brand-hover disabled:bg-brand/45",
   secondary: "bg-surface text-body border border-line-strong hover:bg-slate-50",
+  danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-600/45",
   dark: "bg-ink text-white hover:bg-slate-800",
 } as const;
 
@@ -36,6 +37,8 @@ const ICONS = {
   minus: "M5 12h14",
   expand: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
   shrink: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5",
+  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z",
+  trash: "M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6",
 } as const;
 export type IconName = keyof typeof ICONS;
 

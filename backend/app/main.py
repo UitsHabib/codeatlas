@@ -53,7 +53,7 @@ class DiagramsIn(DiagramIn):
 
 class ProviderIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    kind: Literal["claude", "copilot", "custom"]
+    kind: Literal["claude", "copilot", "opencode", "custom"]
     command: str = Field(min_length=1, max_length=2000)
     env: dict[str, str] = Field(default_factory=dict)
 
@@ -157,6 +157,33 @@ async def test_ai_provider(key: str, s: Session = Depends(db)):
 @app.get("/api/health")
 def health():
     return {"ok": True, "cli": settings.cli, "model": settings.model}
+
+
+@app.get("/api/fs/dirs")
+def list_dirs(path: str | None = None):
+    """List subfolders for the in-app folder browser. Paths are on the machine running the backend."""
+    target = Path(os.path.expanduser(path)).expanduser() if path else Path.home()
+    try:
+        target = target.resolve()
+        if not target.is_dir():
+            raise HTTPException(422, f"{target} is not a directory")
+        entries = list(target.iterdir())
+    except PermissionError:
+        raise HTTPException(403, f"permission denied: {target}")
+    except OSError as exc:
+        raise HTTPException(422, str(exc)[:500])
+    dirs = []
+    for child in entries:
+        if child.name.startswith("."):
+            continue
+        try:
+            if child.is_dir():
+                dirs.append({"name": child.name, "path": str(child), "git": (child / ".git").exists()})
+        except OSError:
+            continue
+    dirs.sort(key=lambda d: d["name"].lower())
+    return {"path": str(target), "parent": str(target.parent) if target.parent != target else None,
+            "home": str(Path.home()), "is_git": (target / ".git").exists(), "dirs": dirs}
 
 
 # ---- repositories ---------------------------------------------------------------------------------------------------
@@ -383,6 +410,7 @@ def er(repo_id: int, tables: list[str] = Query(default=[]), depth: int = Query(1
         keep = {n for n, _ in sorted(by_degree.items(), key=lambda kv: -kv[1])[: settings.max_er_tables]}
         chosen, truncated = [t for t in every if t["name"] in keep], True
     return {"mermaid": mermaid.er_diagram(chosen, columns), "tables": [t["name"] for t in chosen],
+            "table_defs": [{"name": t["name"], "description": t["description"], "columns": t["columns"]} for t in chosen],
             "total_tables": len(every), "truncated": truncated,
             "relationships": mermaid.relationships(chosen)}
 

@@ -1,10 +1,26 @@
 from datetime import datetime, timezone
-from decimal import Decimal
 
 from sqlalchemy import JSON, BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.types import TypeDecorator
 
 from .db import Base
+
+
+class UTCDateTime(TypeDecorator):
+    """Timestamps are UTC. SQLite stores them naive (no tz), so normalise both ways to stay tz-aware in Python."""
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is not None and dialect.name == "sqlite" and value.tzinfo is not None:
+            value = value.astimezone(timezone.utc).replace(tzinfo=None)
+        return value
+
+    def process_result_value(self, value, dialect):
+        if value is not None and dialect.name == "sqlite" and value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
+        return value
 
 
 def now() -> datetime:
@@ -17,14 +33,14 @@ class AIProvider(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     key: Mapped[str] = mapped_column(String(40), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(100))
-    kind: Mapped[str] = mapped_column(String(16))  # claude | copilot | custom
+    kind: Mapped[str] = mapped_column(String(16))  # claude | copilot | opencode | custom
     command: Mapped[str] = mapped_column(Text)
     env: Mapped[dict] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now)
 
 
 class AIUsage(Base):
-    """AI usage of one CLI call in the CLI's native units (claude: USD; copilot: AIC and premium requests).
+    """AI usage of one CLI call in the CLI's native units (claude/opencode: USD; copilot: AIC and premium requests).
 
     NULL means "not reported", never zero. A call belongs to a scan batch (scan_id) or a diagram (component_id).
     """
@@ -38,15 +54,15 @@ class AIUsage(Base):
     cli: Mapped[str] = mapped_column(String(48))
     model: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(16))  # ok | failed | timeout | cancelled
-    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
-    aic: Mapped[Decimal | None] = mapped_column(Numeric(14, 4))
-    premium_requests: Mapped[Decimal | None] = mapped_column(Numeric)
+    cost_usd: Mapped[float | None] = mapped_column(Numeric(12, 6, asdecimal=False))
+    aic: Mapped[float | None] = mapped_column(Numeric(14, 4, asdecimal=False))
+    premium_requests: Mapped[float | None] = mapped_column(Numeric(asdecimal=False))
     input_tokens: Mapped[int | None] = mapped_column(BigInteger)
     output_tokens: Mapped[int | None] = mapped_column(BigInteger)
     cache_read_tokens: Mapped[int | None] = mapped_column(BigInteger)
     cache_write_tokens: Mapped[int | None] = mapped_column(BigInteger)
     usage_source: Mapped[str] = mapped_column(String(16))  # native | partial | unavailable
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now)
 
 
 class Repository(Base):
@@ -54,7 +70,7 @@ class Repository(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
     path: Mapped[str] = mapped_column(String(1000), unique=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now)
 
 
 class Scan(Base):
@@ -75,8 +91,8 @@ class Scan(Base):
     components_found: Mapped[int] = mapped_column(Integer, default=0)
     tables_found: Mapped[int] = mapped_column(Integer, default=0)
     errors: Mapped[list] = mapped_column(JSON, default=list)
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class SourceFile(Base):
@@ -128,8 +144,8 @@ class Diagram(Base):
     cli: Mapped[str | None] = mapped_column(String(40))
     model: Mapped[str | None] = mapped_column(String(100))
     error: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now, onupdate=now)
     component: Mapped[Component] = relationship(back_populates="diagram")
 
 

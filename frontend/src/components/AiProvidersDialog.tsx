@@ -7,6 +7,7 @@ import { Button, FIELD, Icon } from "./ui";
 const KIND_LABELS: Record<AiProviderKind, string> = {
   claude: "Claude CLI (same flags as the built-in claude)",
   copilot: "Copilot CLI (same flags as the built-in copilot)",
+  opencode: "OpenCode CLI (same flags as the built-in opencode)",
   custom: "Other CLI (runs the command as typed)",
 };
 

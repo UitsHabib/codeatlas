@@ -14,6 +14,7 @@ export type CostData = {
   totals: {
     claude: { cost_usd: number | null; input_tokens: number | null; output_tokens: number | null; cache_read_tokens: number | null; cache_write_tokens: number | null; calls: number };
     copilot: { aic: number | null; premium_requests: number | null; output_tokens: number | null; calls: number };
+    opencode: { cost_usd: number | null; input_tokens: number | null; output_tokens: number | null; cache_read_tokens: number | null; cache_write_tokens: number | null; calls: number };
   };
   by_session: { label: string; calls: CostCall[] }[]; by_model: CostByModel[]; incomplete: boolean; has_rows: boolean;
 };
@@ -42,10 +43,20 @@ export type DiagramFull = DiagramState & {
   graph: { nodes: GraphNode[]; edges: { source: string; target: string; label: string | null; kind: string; confidence: string }[] };
 };
 export type TableRow = { name: string; columns: number; relations: number; files: { file: string; line: number | null }[]; description: string | null };
-export type ErResult = { mermaid: string; tables: string[]; total_tables: number; truncated: boolean };
+export type ErColumn = { name: string; type: string | null; pk?: boolean; unique?: boolean; fk?: { table: string; column?: string | null } | null };
+export type ErTable = { name: string; description: string | null; columns: ErColumn[] };
+export type ErRelationship = {
+  child: string; column: string | null; parent: string; parent_column: string | null; cardinality: string; inferred: boolean;
+};
+export type ErResult = {
+  mermaid: string; tables: string[]; table_defs: ErTable[]; total_tables: number; truncated: boolean;
+  relationships: ErRelationship[];
+};
 export type Source = { file: string; start: number; end: number; line: number | null; code: string; total_lines: number };
+export type FsDir = { name: string; path: string; git: boolean };
+export type FsListing = { path: string; parent: string | null; home: string; is_git: boolean; dirs: FsDir[] };
 
-export type AiProviderKind = "claude" | "copilot" | "custom";
+export type AiProviderKind = "claude" | "copilot" | "opencode" | "custom";
 export type AiProvider = {
   key: string; name: string; kind: AiProviderKind; command: string; env: Record<string, string>; builtin: boolean; available: boolean;
 };
@@ -79,6 +90,7 @@ const qs = (o: Record<string, string | number | boolean | string[] | undefined>)
 export const api = {
   repos: () => req<Repo[]>("GET", "/api/repos"),
   addRepo: (path: string) => req<{ id: number }>("POST", "/api/repos", { path }),
+  listDirs: (path?: string) => req<FsListing>("GET", `/api/fs/dirs${path ? `?path=${encodeURIComponent(path)}` : ""}`),
   deleteRepo: (id: number) => req<void>("DELETE", `/api/repos/${id}`),
   repo: (id: number) => req<{ id: number; name: string; path: string; exists: boolean; kinds: Record<string, number>; tables: number; head: string | null }>("GET", `/api/repos/${id}`),
   scan: (id: number, mode: "full" | "incremental", cli?: string) => req<Scan>("POST", `/api/repos/${id}/scans`, { mode, cli }),

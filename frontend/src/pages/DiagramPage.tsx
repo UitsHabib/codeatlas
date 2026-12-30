@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, DiagramFull, GraphNode } from "../api";
 import { DiagramViewer } from "../DiagramViewer";
+import { FlowDiagramViewer } from "../FlowDiagram";
 import { SourceView } from "../SourceView";
 import { useToast } from "../components/Toast";
 import { Button, CARD, Icon, PageHeader, Skeleton, Spinner, StatusBadge } from "../components/ui";
@@ -15,6 +16,8 @@ export default function DiagramPage() {
   const [d, setD] = useState<DiagramFull | null>(null);
   const [open, setOpen] = useState<{ file: string; line: number | null } | null>(null);
   const [selected, setSelected] = useState<GraphNode | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [renderer, setRenderer] = useState<"thoth" | "mermaid">("thoth");
   const [elapsed, setElapsed] = useState(0);
   const toast = useToast();
   const { cli } = useProvider();
@@ -33,12 +36,15 @@ export default function DiagramPage() {
 
   const regenerate = async () => { try { await api.generate(componentId, true, cli); toast("Regenerating…"); load(); } catch (e) { toast((e as Error).message, "error"); } };
 
-  const onNode = useCallback((nid: string) => {
-    const node = d?.graph.nodes[Number(nid.slice(1))];
+  const openNode = useCallback((index: number) => {
+    const node = d?.graph.nodes[index];
     if (!node) return;
     setSelected(node);
+    setSelectedIndex(index);
     if (node.file) setOpen({ file: node.file, line: node.line });
   }, [d]);
+
+  const onMermaidNode = useCallback((nid: string) => openNode(Number(nid.slice(1))), [openNode]);
 
   const c = d?.component;
   const status = d ? (d.status === "ready" && d.stale ? "stale" : d.status) : "";
@@ -63,8 +69,19 @@ export default function DiagramPage() {
           <div className="flex min-w-0 flex-col gap-3">
             {d.summary && <p className={`${CARD} m-0 p-4 text-sm leading-relaxed text-body`}>{d.summary}</p>}
             <div className={`${CARD} p-3`}>
-              <DiagramViewer code={d.mermaid} onNodeClick={onNode}
-                footer={` Click a node to open its source. Dashed arrows are asynchronous or inferred (“?”) links. Generated with ${d.cli}${d.model ? ` / ${d.model}` : ""}.`} />
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-subtle">Renderer</span>
+                <div className="inline-flex rounded-control border border-line-strong bg-page p-0.5" role="group" aria-label="Flow diagram renderer">
+                  {([["thoth", "Thoth Flow"], ["mermaid", "Mermaid"]] as const).map(([key, label]) => (
+                    <button key={key} type="button" aria-pressed={renderer === key} onClick={() => setRenderer(key)}
+                      className={`min-h-7 rounded-md px-2.5 text-xs font-semibold transition-colors ${renderer === key ? "bg-surface text-brand shadow-sm" : "text-muted hover:text-ink"}`}>{label}</button>
+                  ))}
+                </div>
+              </div>
+              {renderer === "thoth"
+                ? <FlowDiagramViewer graph={d.graph} selectedIndex={selectedIndex} onNodeClick={openNode} />
+                : <DiagramViewer code={d.mermaid} onNodeClick={onMermaidNode} />}
+              <p className="mt-2 text-xs text-slate-400">Click a node to open its source. Dashed arrows are asynchronous or inferred (“?”) links. Generated with {d.cli}{d.model ? ` / ${d.model}` : ""}.</p>
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-3">
@@ -80,7 +97,7 @@ export default function DiagramPage() {
               <ul className={`${CARD} m-0 list-none overflow-hidden p-0 text-sm`}>
                 {d.graph.nodes.map((n, i) => (
                   <li key={n.id} className="border-b border-line last:border-0">
-                    <button onClick={() => onNode(`n${i}`)} className="flex w-full justify-between gap-2 px-4 py-2 text-left transition-colors hover:bg-slate-50">
+                    <button onClick={() => openNode(i)} className="flex w-full justify-between gap-2 px-4 py-2 text-left transition-colors hover:bg-slate-50">
                       <span className="truncate">{n.label}</span><span className="text-xs text-subtle">{n.type}</span>
                     </button>
                   </li>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, Component, ErResult, Scan, TableRow } from "../api";
 import { DiagramViewer } from "../DiagramViewer";
+import { ErDiagramViewer } from "../ErDiagram";
 import { useToast } from "../components/Toast";
 import { Button, CARD, EmptyState, FIELD, formatUsage, HEADING, Icon, KindChip, MultiSelect, PageHeader, ProgressBar, Skeleton, StatusBadge } from "../components/ui";
 import { CostPanel } from "../components/CostPanel";
@@ -166,6 +167,7 @@ function Database({ repoId, refreshKey }: { repoId: number; refreshKey: string }
   const [focus, setFocus] = useState<string[]>([]);
   const [depth, setDepth] = useState(1);
   const [columns, setColumns] = useState(true);
+  const [renderer, setRenderer] = useState<"thoth" | "mermaid">("thoth");
   const [er, setEr] = useState<ErResult | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -201,7 +203,22 @@ function Database({ repoId, refreshKey }: { repoId: number; refreshKey: string }
       </div>
       <div className={`${CARD} min-h-64 p-4`}>
         {er?.truncated && <p className="mb-3 rounded-control border border-warn-line bg-warn-bg px-3 py-2 text-xs text-warn-fg">Showing the {er.tables.length} most-connected of {er.total_tables} tables. Select tables to focus.</p>}
-        {er ? <DiagramViewer code={er.mermaid} /> : <EmptyState>Pick tables (or none for everything) and press the button.</EmptyState>}
+        {er ? (
+          <>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-subtle">Renderer</span>
+              <div className="inline-flex rounded-control border border-line-strong bg-page p-0.5" role="group" aria-label="ER diagram renderer">
+                {([["thoth", "Thoth Flow"], ["mermaid", "Mermaid"]] as const).map(([key, label]) => (
+                  <button key={key} type="button" aria-pressed={renderer === key} onClick={() => setRenderer(key)}
+                    className={`min-h-7 rounded-md px-2.5 text-xs font-semibold transition-colors ${renderer === key ? "bg-surface text-brand shadow-sm" : "text-muted hover:text-ink"}`}>{label}</button>
+                ))}
+              </div>
+            </div>
+            {renderer === "thoth"
+              ? <ErDiagramViewer tables={er.table_defs} relationships={er.relationships} showColumns={columns} />
+              : <DiagramViewer code={er.mermaid} />}
+          </>
+        ) : <EmptyState>Pick tables (or none for everything) and press the button.</EmptyState>}
       </div>
     </div>
   );

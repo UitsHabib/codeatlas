@@ -1,6 +1,7 @@
-"""AI usage of each CLI call, in the CLI's native units: Claude reports USD, Copilot reports AIC and premium requests.
+"""AI usage of each CLI call, in the CLI's native units: Claude reports USD, Copilot reports AIC and premium requests,
+OpenCode reports USD and tokens.
 
-The two are never combined. NULL means "not reported", never zero.
+The units are never combined. NULL means "not reported", never zero.
 """
 import json
 import logging
@@ -148,6 +149,31 @@ def extract_copilot(key: str, stdout: str, usage_file_text: str | None, req_mode
     return u
 
 
+def extract_opencode(key: str, stdout: str, req_model: str | None) -> Usage:
+    """From `opencode run --format json`: sum the cost and tokens of every step-finish event."""
+    steps = [e["part"] for e in _events(stdout) if e.get("type") == "step_finish" and isinstance(e.get("part"), dict)]
+    u = Usage(cli=key, model=req_model or "default")
+    if not steps:
+        return u
+    u.cost_usd = _sum([_num(p.get("cost")) for p in steps])
+    tokens = [p.get("tokens") if isinstance(p.get("tokens"), dict) else {} for p in steps]
+
+    def cached(t: dict, name: str) -> int | None:
+        cache = t.get("cache")
+        return _int(cache.get(name)) if isinstance(cache, dict) else None
+
+    u.input_tokens = _sum([_int(t.get("input")) for t in tokens])
+    u.output_tokens = _sum([_int(t.get("output")) for t in tokens])
+    u.cache_read_tokens = _sum([cached(t, "read") for t in tokens])
+    u.cache_write_tokens = _sum([cached(t, "write") for t in tokens])
+    required = (u.cost_usd, u.input_tokens, u.output_tokens)
+    if all(v is not None for v in required):
+        u.usage_source = "native"
+    elif any(v is not None for v in (*required, u.cache_read_tokens, u.cache_write_tokens)):
+        u.usage_source = "partial"
+    return u
+
+
 def extract(key: str, kind: str, stdout: str, req_model: str | None, usage_file_text: str | None = None, abnormal: bool = False) -> Usage:
     """Never raises: a failure, or a custom provider, yields an unavailable Usage."""
     try:
@@ -155,6 +181,8 @@ def extract(key: str, kind: str, stdout: str, req_model: str | None, usage_file_
             return extract_claude(key, stdout, req_model)
         if kind == "copilot":
             return extract_copilot(key, stdout, usage_file_text, req_model, abnormal)
+        if kind == "opencode":
+            return extract_opencode(key, stdout, req_model)
     except Exception as e:  # noqa: BLE001
         log.warning("usage extraction failed for %s: %s", key, e)
     return Usage(cli=key, model=req_model or "default")
@@ -198,6 +226,7 @@ def cost(*, repo_id: int | None = None, component_id: int | None = None) -> dict
     kinds = _kinds()
     claude_rows = [r for r in rows if kinds.get(r.cli) == "claude"]
     copilot_rows = [r for r in rows if kinds.get(r.cli) == "copilot"]
+    opencode_rows = [r for r in rows if kinds.get(r.cli) == "opencode"]
 
     def totals(rs, *cols):
         out = {col: _total([_f(getattr(r, col)) for r in rs]) for col in cols}
@@ -231,6 +260,7 @@ def cost(*, repo_id: int | None = None, component_id: int | None = None) -> dict
         "totals": {
             "claude": totals(claude_rows, "cost_usd", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens"),
             "copilot": totals(copilot_rows, "aic", "premium_requests", "output_tokens"),
+            "opencode": totals(opencode_rows, "cost_usd", "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens"),
         },
         "by_session": list(reversed(by_session)), "by_model": by_model,
         "incomplete": any(r.usage_source != "native" for r in rows), "has_rows": bool(rows),
