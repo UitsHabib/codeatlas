@@ -13,6 +13,9 @@ let backendProc = null;
 let backendUrl = null;
 let backendPort = null;
 let stopping = false;
+let updater = null;
+let manualUpdateCheck = false;
+let updateErrorShown = false;
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -66,6 +69,137 @@ function cliEnv() {
   }
   const pathParts = [...new Set([...extra, ...(process.env.PATH || "").split(":")].filter(Boolean))];
   return { ...process.env, PATH: pathParts.join(":") };
+}
+
+function updateLog(line) {
+  try {
+    const dir = app.getPath("logs");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(path.join(dir, "updater.log"), `[${new Date().toISOString()}] ${line}\n`);
+  } catch { /* ignore logging failures */ }
+}
+
+function messageBox(options) {
+  return mainWindow ? dialog.showMessageBox(mainWindow, options) : dialog.showMessageBox(options);
+}
+
+function openReleasesPage() {
+  shell.openExternal("https://github.com/UitsHabib/codeatlas/releases/latest");
+}
+
+async function showUpdateError(err) {
+  if (updateErrorShown) return;
+  updateErrorShown = true;
+  const raw = String((err && err.message) || err || "Unknown error").split("\n")[0].slice(0, 400);
+  const res = await messageBox({
+    type: "warning",
+    title: "Update check failed",
+    message: "Could not check for CodeAtlas updates.",
+    detail: `${raw}\n\nAutomatic installation requires a signed and notarized build. You can also download the latest DMG from GitHub Releases.`,
+    buttons: ["Open GitHub Releases", "Close"],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (res.response === 0) openReleasesPage();
+}
+
+function setupUpdater() {
+  const { autoUpdater } = require("electron-updater");
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.allowPrerelease = false;
+  autoUpdater.logger = { info: updateLog, warn: updateLog, error: updateLog, debug: updateLog };
+
+  autoUpdater.on("checking-for-update", () => {
+    updateErrorShown = false;
+    updateLog(`checking (current ${app.getVersion()})`);
+  });
+  autoUpdater.on("update-available", async (info) => {
+    updateLog(`update available: ${info && info.version}`);
+    if (manualUpdateCheck) {
+      await messageBox({
+        type: "info",
+        title: "Update available",
+        message: `CodeAtlas ${info.version} is available.`,
+        detail: "Downloading in the background. You will be asked to restart when it is ready.",
+        buttons: ["OK"],
+      });
+    }
+  });
+  autoUpdater.on("update-not-available", async () => {
+    updateLog("no update available");
+    if (manualUpdateCheck) {
+      manualUpdateCheck = false;
+      await messageBox({
+        type: "info",
+        title: "You're up to date",
+        message: `CodeAtlas ${app.getVersion()} is the latest version.`,
+        buttons: ["OK"],
+      });
+    }
+  });
+  autoUpdater.on("download-progress", (p) => {
+    updateLog(`downloading ${Math.round(p.percent || 0)}%`);
+  });
+  autoUpdater.on("update-downloaded", async (info) => {
+    updateLog(`update downloaded: ${info && info.version}`);
+    manualUpdateCheck = false;
+    const res = await messageBox({
+      type: "info",
+      title: "Update ready",
+      message: `CodeAtlas ${info.version} is ready to install.`,
+      detail: "Restart CodeAtlas to apply the update. Your repositories, scans and diagrams are kept.",
+      buttons: ["Restart Now", "Later"],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (res.response === 0) {
+      app.isQuitting = true;
+      stopBackend();
+      autoUpdater.quitAndInstall(false, true);
+    }
+  });
+  autoUpdater.on("error", (err) => {
+    updateLog(`updater error: ${err && err.stack ? err.stack : err}`);
+    if (manualUpdateCheck) {
+      manualUpdateCheck = false;
+      showUpdateError(err);
+    }
+  });
+  return autoUpdater;
+}
+
+async function checkForUpdates(manual = false) {
+  if (!app.isPackaged) {
+    if (manual) {
+      await messageBox({
+        type: "info",
+        title: "Updates",
+        message: "Automatic updates are enabled in the packaged macOS app.",
+        detail: "Run `npm run dist` to build and install CodeAtlas.",
+        buttons: ["OK"],
+      });
+    }
+    return;
+  }
+  if (process.env.CA_DISABLE_UPDATES === "1") {
+    if (manual) {
+      await messageBox({ type: "info", title: "Updates disabled", message: "Update checks are disabled by CA_DISABLE_UPDATES=1.", buttons: ["OK"] });
+    }
+    return;
+  }
+  updateErrorShown = false;
+  manualUpdateCheck = manual;
+  try {
+    if (!updater) updater = setupUpdater();
+    await updater.checkForUpdates();
+  } catch (err) {
+    updateLog(`check failed: ${err && err.stack ? err.stack : err}`);
+    if (manualUpdateCheck) {
+      manualUpdateCheck = false;
+      showUpdateError(err);
+    }
+  }
 }
 
 function startBackend(port) {
@@ -191,6 +325,7 @@ function buildMenu() {
       label: app.name,
       submenu: [
         { role: "about" },
+        { label: "Check for Updates…", click: () => { checkForUpdates(true); } },
         { type: "separator" },
         { role: "services" },
         { type: "separator" },
@@ -243,6 +378,9 @@ async function start() {
     return;
   }
   createWindow();
+  if (app.isPackaged && process.env.CA_DISABLE_UPDATES !== "1") {
+    setTimeout(() => { checkForUpdates(false); }, 4000);
+  }
 }
 
 function stopBackend() {
@@ -256,6 +394,11 @@ function stopBackend() {
 }
 
 app.on("before-quit", () => {
+  app.isQuitting = true;
+  stopBackend();
+});
+
+app.on("before-quit-for-update", () => {
   app.isQuitting = true;
   stopBackend();
 });

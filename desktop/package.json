@@ -1,7 +1,7 @@
 {
   "name": "codeatlas-desktop",
   "productName": "CodeAtlas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CodeAtlas desktop app",
   "private": true,
   "main": "main.cjs",
@@ -10,7 +10,8 @@
     "build:frontend": "npm --prefix ../frontend install --no-audit --no-fund && npm --prefix ../frontend run build",
     "build:backend": "bash scripts/build-backend.sh",
     "dist": "npm run build:frontend && npm run build:backend && electron-builder --mac",
-    "dist:dir": "npm run build:frontend && npm run build:backend && electron-builder --mac dir"
+    "dist:dir": "npm run build:frontend && npm run build:backend && electron-builder --mac dir",
+    "release": "npm run build:frontend && npm run build:backend && electron-builder --mac --publish always"
   },
   "devDependencies": {
     "electron": "^39.0.0",
@@ -62,11 +63,22 @@
     },
     "dmg": {
       "title": "${productName} ${version}"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "UitsHabib",
+        "repo": "codeatlas",
+        "releaseType": "release"
+      }
+    ]
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/UitsHabib/codeatlas.git"
   },
-  "author": "CodeAtlas"
+  "author": "CodeAtlas",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

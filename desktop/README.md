@@ -36,6 +36,32 @@ need an Apple Developer ID Application certificate, hardened runtime signing and
 vars: `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, plus signing the
 frozen backend with the same identity). That step is not configured yet.
 
+## Auto-update
+
+The app uses `electron-updater` against GitHub Releases (`UitsHabib/codeatlas`, same repo). On launch it checks for a
+newer release in the background; **Check for Updates…** in the app menu checks on demand, downloads the new version
+and asks to restart. Updates keep `~/Library/Application Support/CodeAtlas/codeatlas.db`.
+
+Publishing a release happens automatically on tag push via `.github/workflows/release-macos.yml`:
+
+```bash
+# bump the desktop version and tag it
+cd desktop
+npm pkg set version=0.1.1
+cd ..
+git add desktop/package.json && git commit -m "Release v0.1.1"
+git tag v0.1.1
+git push && git push --tags
+```
+
+The workflow builds the frontend/backend, packages the app for arm64 and uploads the DMG, zip, blockmaps and
+`latest-mac.yml` to a GitHub Release. Tag/version must match (e.g. `v0.1.1` → `0.1.1`).
+
+**Signing requirement:** macOS only installs auto-updates from a properly signed app. Until the build is signed with a
+Developer ID certificate and notarized, the in-app check can find/download a release but the silent install will be
+rejected by macOS — the app then points the user to the GitHub release page to install the DMG manually. Automatic
+installs will work once signing credentials are wired into the release workflow.
+
 ## CLI tools in the packaged app
 
 The app spawns `copilot` / `claude` / `opencode` from the user's PATH. GUI apps don't inherit shell PATH, so

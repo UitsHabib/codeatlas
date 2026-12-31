@@ -1,0 +1,52 @@
+name: Release macOS app
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    env:
+      UV_PYTHON: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            desktop/package-lock.json
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set app version from tag
+        run: |
+          cd desktop
+          npm pkg set version="${GITHUB_REF_NAME#v}"
+
+      - name: Install frontend and desktop dependencies
+        run: |
+          cd frontend && npm ci
+          cd ../desktop && npm ci
+
+      - name: Build frontend and freeze backend
+        run: |
+          cd desktop
+          npm run build:frontend
+          npm run build:backend
+
+      - name: Package and publish GitHub release
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac --publish always

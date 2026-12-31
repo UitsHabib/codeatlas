@@ -68,6 +68,11 @@ Gatekeeper warnings requires an Apple Developer ID certificate and notarization,
 The app looks for `copilot` / `claude` / `opencode` in common install locations (`/opt/homebrew/bin`, `~/.local/bin`,
 nvm dirs, etc.); if a CLI lives somewhere else, set its full path in the **AI providers** dialog.
 
+The desktop app checks GitHub Releases for updates on launch (and via **Check for Updates…** in the app menu). Pushing
+a tag like `v0.1.1` runs `.github/workflows/release-macos.yml`, which builds and publishes the DMG/zip plus the
+`latest-mac.yml` update feed. Silent installs require Developer ID signing + notarization; unsigned builds fall back
+to opening the release download page. See `desktop/README.md`.
+
 ## How it works
 
 1. **Scan** (`app/scanner.py`, `app/scan.py`): walks the repo (git-aware), any language. A cheap keyword filter selects
