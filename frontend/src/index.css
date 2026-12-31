@@ -1,42 +1,52 @@
 @import "tailwindcss";
 
-/* Design tokens copied from dev-journey-automator so both tools share one look. */
+/* Dark graphite + deep sage surfaces, warm amber accent, soft off-white type. */
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-page: #f4f5f7;
-  --color-surface: #ffffff;
-  --color-ink: #0e1525;
-  --color-body: #344054;
-  --color-muted: #475467;
-  --color-subtle: #5b6475;
-  --color-line: #e3e6ec;
-  --color-line-strong: #d5dae1;
-  --color-brand: #3a4bdb;
-  --color-brand-hover: #2a37a8;
-  --color-brand-soft: #f0f2fe;
-  --color-brand-ring: #dde1fb;
+  --color-page: #0f1512;
+  --color-surface: #17201b;
+  --color-surface-raised: #1f2a24;
+  --color-ink: #ecefe9;
+  --color-body: #c9d1c9;
+  --color-muted: #98a39b;
+  --color-subtle: #758179;
+  --color-line: #28332d;
+  --color-line-strong: #39473f;
+  --color-brand: #e3b04b;
+  --color-brand-hover: #f0c165;
+  --color-brand-ink: #161a13;
+  --color-brand-soft: #2b2416;
+  --color-brand-ring: #4b3d20;
+  --color-link: #8ab4ff;
+  --color-link-hover: #accaff;
+  --color-link-soft: #17253a;
+  --color-link-ring: #2c4568;
 
-  --color-st-running-bg: #e8f0fe;
-  --color-st-running-fg: #1d4ed8;
-  --color-st-running-dot: #2563eb;
-  --color-st-waiting-bg: #fef3c7;
-  --color-st-waiting-fg: #92400e;
-  --color-st-waiting-dot: #d97706;
-  --color-st-attention-bg: #fee2e2;
-  --color-st-attention-fg: #b91c1c;
-  --color-st-attention-dot: #dc2626;
-  --color-st-done-bg: #dcfce7;
-  --color-st-done-fg: #166534;
-  --color-st-done-dot: #16a34a;
-  --color-st-stopped-bg: #eef0f3;
-  --color-st-stopped-fg: #475467;
-  --color-st-stopped-dot: #98a2b3;
+  --color-warn-bg: #2a2418;
+  --color-warn-fg: #e4bd72;
+  --color-warn-line: #4a3d22;
 
-  --radius-card: 0.75rem;
-  --radius-panel: 0.875rem;
-  --radius-control: 0.5rem;
+  --color-st-running-bg: #2c2314;
+  --color-st-running-fg: #f0b95e;
+  --color-st-running-dot: #f0b95e;
+  --color-st-waiting-bg: #2a2418;
+  --color-st-waiting-fg: #dcb46f;
+  --color-st-waiting-dot: #d6a44a;
+  --color-st-attention-bg: #2f1a1a;
+  --color-st-attention-fg: #f18d84;
+  --color-st-attention-dot: #e56f64;
+  --color-st-done-bg: #14271e;
+  --color-st-done-fg: #8fd3a3;
+  --color-st-done-dot: #6fcb8a;
+  --color-st-stopped-bg: #20282a;
+  --color-st-stopped-fg: #94a3a8;
+  --color-st-stopped-dot: #78878d;
+
+  --radius-card: 0.875rem;
+  --radius-panel: 0.95rem;
+  --radius-control: 0.625rem;
 
   --animate-soft-pulse: soft-pulse 1.6s ease-in-out infinite;
   @keyframes soft-pulse {
@@ -45,12 +55,31 @@
   }
 }
 
+html {
+  color-scheme: dark;
+}
+
 body {
-  background: var(--color-page);
+  min-height: 100vh;
+  background-color: var(--color-page);
+  background-image:
+    radial-gradient(1020px 920px at -12% 58%, rgba(67, 142, 90, 0.52), transparent 61%),
+    radial-gradient(780px 600px at 2% 106%, rgba(213, 163, 72, 0.24), transparent 63%),
+    radial-gradient(920px 720px at 102% -4%, rgba(74, 122, 148, 0.36), transparent 61%),
+    radial-gradient(900px 660px at 84% 104%, rgba(130, 76, 146, 0.32), transparent 63%),
+    radial-gradient(700px 460px at 46% 100%, rgba(196, 72, 86, 0.12), transparent 66%),
+    linear-gradient(160deg, #0c1310 0%, #111a15 45%, #0f1612 100%);
+  background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-feature-settings: "ss01" 1, "cv11" 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: rgb(227 176 75 / 0.28);
+  color: var(--color-ink);
 }
 
 :focus-visible {
@@ -58,9 +87,30 @@ body {
   outline-offset: 2px;
 }
 
+input[type="checkbox"], input[type="radio"] {
+  accent-color: var(--color-brand);
+}
+
 summary::-webkit-details-marker { display: none; }
 
-dialog::backdrop { background: rgb(15 23 42 / 0.45); }
+dialog::backdrop {
+  background: rgb(5 9 7 / 0.72);
+  backdrop-filter: blur(3px);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #344138 transparent;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: #2f3b34;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: #46574c; background-clip: content-box; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse, .animate-soft-pulse, .animate-spin { animation: none !important; }
@@ -69,9 +119,67 @@ dialog::backdrop { background: rgb(15 23 42 / 0.45); }
 /* Native select with the arrow inset from the right edge. */
 select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6475' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2397a39a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.65rem center;
   background-size: 1rem;
   padding-right: 2.25rem !important;
 }
+
+/* ---- Mermaid dark theme (covers both freshly rendered and stored diagrams) ---- */
+.mermaid-output svg { background: transparent !important; max-width: 100%; height: auto; }
+.mermaid-output .node rect,
+.mermaid-output .node polygon,
+.mermaid-output .node path,
+.mermaid-output .node circle,
+.mermaid-output .node ellipse {
+  fill: #1c2620 !important;
+  stroke: #3d4a42 !important;
+}
+.mermaid-output .node .label,
+.mermaid-output .node text,
+.mermaid-output .node tspan,
+.mermaid-output .node foreignObject div,
+.mermaid-output .node foreignObject span {
+  fill: #e8ebe5 !important;
+  color: #e8ebe5 !important;
+}
+.mermaid-output .node.entrypoint rect, .mermaid-output .node.entrypoint polygon, .mermaid-output .node.entrypoint path { fill: #182737 !important; stroke: #7ea7e6 !important; }
+.mermaid-output .node.controller rect, .mermaid-output .node.controller polygon, .mermaid-output .node.controller path { fill: #1e2338 !important; stroke: #8c9bf0 !important; }
+.mermaid-output .node.service rect, .mermaid-output .node.service polygon, .mermaid-output .node.service path { fill: #172a20 !important; stroke: #7fbf92 !important; }
+.mermaid-output .node.repository rect, .mermaid-output .node.repository polygon, .mermaid-output .node.repository path { fill: #2a2718 !important; stroke: #d7b45a !important; }
+.mermaid-output .node.database rect, .mermaid-output .node.database polygon, .mermaid-output .node.database path { fill: #2e2417 !important; stroke: #e0a35a !important; }
+.mermaid-output .node.cache rect, .mermaid-output .node.cache polygon, .mermaid-output .node.cache path { fill: #2d2018 !important; stroke: #de8b5a !important; }
+.mermaid-output .node.queue rect, .mermaid-output .node.queue polygon, .mermaid-output .node.queue path { fill: #2d1b25 !important; stroke: #d887aa !important; }
+.mermaid-output .node.external rect, .mermaid-output .node.external polygon, .mermaid-output .node.external path { fill: #1e2422 !important; stroke: #98a49d !important; }
+.mermaid-output .node.worker rect, .mermaid-output .node.worker polygon, .mermaid-output .node.worker path { fill: #162a28 !important; stroke: #6fc0b5 !important; }
+.mermaid-output .node.other rect, .mermaid-output .node.other polygon, .mermaid-output .node.other path { fill: #1c2320 !important; stroke: #8e9a92 !important; }
+.mermaid-output .flowchart-link,
+.mermaid-output .edgePath .path { stroke: #7f8c84 !important; }
+.mermaid-output .marker,
+.mermaid-output .arrowMarkerPath { fill: #7f8c84 !important; stroke: #7f8c84 !important; }
+.mermaid-output .edgeLabel,
+.mermaid-output .edgeLabel p,
+.mermaid-output .edgeLabel span,
+.mermaid-output .edgeLabel div { background-color: #1a221d !important; color: #c7d0c8 !important; }
+.mermaid-output .edgeLabel .label,
+.mermaid-output .edgeLabel .label span,
+.mermaid-output .edgeLabel .label p,
+.mermaid-output .edgeLabel text,
+.mermaid-output .edgeLabel tspan { fill: #c7d0c8 !important; color: #c7d0c8 !important; }
+.mermaid-output .edgeLabel rect { fill: #1a221d !important; opacity: 0.96 !important; }
+.mermaid-output .cluster rect { fill: #18201b !important; stroke: #2d3832 !important; }
+.mermaid-output .cluster-label,
+.mermaid-output .cluster-label span { fill: #c7d0c8 !important; color: #c7d0c8 !important; }
+.mermaid-output .er.entityBox { fill: #19211c !important; stroke: #3a463f !important; }
+.mermaid-output .er.entityLabel { fill: #e8ebe5 !important; }
+.mermaid-output .er.attributeBoxOdd { fill: #151c18 !important; stroke: #29332d !important; }
+.mermaid-output .er.attributeBoxEven { fill: #1a231e !important; stroke: #29332d !important; }
+.mermaid-output .er text,
+.mermaid-output .er tspan,
+.mermaid-output .er span { fill: #c7d0c8 !important; color: #c7d0c8 !important; }
+.mermaid-output .er.relationshipLine { stroke: #7f8c84 !important; }
+.mermaid-output .er .relationshipLine { stroke: #7f8c84 !important; }
+.mermaid-output .er.relationshipLabelBox,
+.mermaid-output .er .relationshipLabelBox { fill: #1a221d !important; opacity: 1 !important; }
+.mermaid-output .er.relationshipLabel { fill: #b8c3bb !important; }

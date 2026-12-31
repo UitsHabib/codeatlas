@@ -37,14 +37,14 @@ export function FolderPicker({ onClose, onPick }: { onClose: () => void; onPick:
           {loading ? (
             <div className="flex h-full items-center justify-center"><Spinner className="h-5 w-5" /></div>
           ) : error ? (
-            <p className="m-0 p-4 text-sm text-red-700">{error}</p>
+            <p className="m-0 p-4 text-sm text-red-300">{error}</p>
           ) : listing?.dirs.length ? (
             listing.dirs.map((d) => (
               <button key={d.path} type="button" onClick={() => load(d.path)}
-                className="flex w-full items-center gap-2 border-b border-line px-3 py-2 text-left text-sm transition-colors last:border-0 hover:bg-slate-50">
-                <Icon name="folder" className="h-4 w-4 shrink-0 text-subtle" />
+                className="flex w-full items-center gap-2 border-b border-line px-3 py-2 text-left text-sm transition-colors last:border-0 hover:bg-white/5">
+                <Icon name="folder" className="h-4 w-4 shrink-0 text-link" />
                 <span className="truncate">{d.name}</span>
-                {d.git && <span className="ml-auto shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand">git</span>}
+                {d.git && <span className="ml-auto shrink-0 rounded-full bg-link-soft px-2 py-0.5 text-[11px] font-semibold text-link">git</span>}
               </button>
             ))
           ) : (

@@ -46,6 +46,28 @@ Config via `CA_*` env vars or `backend/.env` (see `backend/app/config.py`): `CA_
 `CA_MODEL`, `CA_MAX_CONCURRENT_LLM` (default 3), `CA_BATCH_MAX_FILES`, `CA_DATABASE_URL` (defaults to the SQLite file in
 `~/Library/Application Support/CodeAtlas/` on macOS, `~/.local/share/codeatlas/` elsewhere).
 
+## Mac app
+
+A distributable desktop build is in `desktop/` — an Electron shell that bundles the built frontend, a
+PyInstaller-packaged backend, and runs it on a random localhost port with a single-instance lock. It uses the same
+database (`~/Library/Application Support/CodeAtlas/codeatlas.db`); migrations run automatically on launch.
+
+Requirements to build (Apple Silicon macOS): Node 20+, `uv`, and the Xcode Command Line Tools.
+
+```bash
+cd desktop
+npm install
+npm run dist          # builds frontend + backend and writes desktop/release/CodeAtlas-<version>-arm64.dmg (+ .zip)
+```
+
+`npm run dist:dir` builds only the `.app` (in `desktop/release/mac-arm64/`). `npm start` runs the desktop shell
+against the local backend venv + `frontend/dist` (run `npm run build:frontend` first).
+
+The produced app is **ad-hoc signed** so it runs locally on the build Mac. Distributing it to other Macs without
+Gatekeeper warnings requires an Apple Developer ID certificate and notarization, which are not configured yet.
+The app looks for `copilot` / `claude` / `opencode` in common install locations (`/opt/homebrew/bin`, `~/.local/bin`,
+nvm dirs, etc.); if a CLI lives somewhere else, set its full path in the **AI providers** dialog.
+
 ## How it works
 
 1. **Scan** (`app/scanner.py`, `app/scan.py`): walks the repo (git-aware), any language. A cheap keyword filter selects

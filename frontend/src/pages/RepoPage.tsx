@@ -60,7 +60,7 @@ export default function RepoPage() {
       <nav className="flex gap-1 border-b border-line" role="tablist">
         {([["entry", `Entry points${repo ? ` · ${entryCount}` : ""}`], ["db", `Database${repo ? ` · ${repo.tables}` : ""}`], ["scans", `Scans · ${scans.length}`]] as [Tab, string][]).map(([t, label]) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={`-mb-px min-h-10 border-b-2 px-3 text-sm font-medium transition-colors ${tab === t ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink"}`}>{label}</button>
+            className={`-mb-px min-h-10 border-b-2 px-3 text-sm font-medium transition-colors ${tab === t ? "border-link text-ink" : "border-transparent text-muted hover:text-ink"}`}>{label}</button>
         ))}
       </nav>
       {tab === "entry" && <EntryPoints repoId={id} refreshKey={last?.status ?? ""} />}
@@ -110,7 +110,7 @@ function EntryPoints({ repoId, refreshKey }: { repoId: number; refreshKey: strin
       <div className="flex flex-wrap items-center gap-2">
         <MultiSelect label="Kind" options={KINDS.map((k) => ({ value: k, label: k }))} selected={kinds} onChange={setKinds} />
         <MultiSelect label="Diagram" options={states.map(([value, label]) => ({ value, label }))} selected={diagram ? [diagram] : []} onChange={(v) => setDiagram(v[v.length - 1] ?? "")} />
-        {(kinds.length > 0 || diagram) && <button onClick={() => { setKinds([]); setDiagram(""); }} className="min-h-10 px-2 text-sm text-brand hover:underline">Clear filters</button>}
+        {(kinds.length > 0 || diagram) && <button onClick={() => { setKinds([]); setDiagram(""); }} className="min-h-10 px-2 text-sm text-link hover:text-link-hover hover:underline">Clear filters</button>}
         <ProviderSelect className="ml-auto" />
         <Button disabled={!sel.size} onClick={() => generate([...sel])}>Generate diagrams{sel.size ? ` (${sel.size})` : ""}</Button>
       </div>
@@ -127,7 +127,7 @@ function EntryPoints({ repoId, refreshKey }: { repoId: number; refreshKey: strin
             </thead>
             <tbody>
               {data.items.map((c) => (
-                <tr key={c.id} className={`border-t border-line align-top transition-colors hover:bg-slate-50/70 ${sel.has(c.id) ? "bg-brand-soft/60" : ""}`}>
+                <tr key={c.id} className={`border-t border-line align-top transition-colors hover:bg-white/5 ${sel.has(c.id) ? "bg-link-soft/60" : ""}`}>
                   <td className="p-3"><input type="checkbox" checked={sel.has(c.id)} onChange={() => toggle(c.id)} /></td>
                   <td className="p-3"><KindChip kind={c.kind} /></td>
                   <td className="p-3">
@@ -138,9 +138,9 @@ function EntryPoints({ repoId, refreshKey }: { repoId: number; refreshKey: strin
                   <td className="p-3"><DiagramBadge c={c} /></td>
                   <td className="p-3 text-right">
                     {c.diagram?.status === "ready" || c.diagram?.status === "pending" ? (
-                      <Link to={`/repos/${repoId}/components/${c.id}`} className="text-[13px] font-semibold text-brand no-underline hover:underline">View</Link>
+                      <Link to={`/repos/${repoId}/components/${c.id}`} className="text-[13px] font-semibold text-link no-underline hover:text-link-hover hover:underline">View</Link>
                     ) : (
-                      <button onClick={() => generate([c.id])} className="text-[13px] font-semibold text-brand hover:underline">{c.diagram ? "Retry" : "Generate"}</button>
+                      <button onClick={() => generate([c.id])} className="text-[13px] font-semibold text-link hover:text-link-hover hover:underline">{c.diagram ? "Retry" : "Generate"}</button>
                     )}
                   </td>
                 </tr>
@@ -185,7 +185,7 @@ function Database({ repoId, refreshKey }: { repoId: number; refreshKey: string }
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tables…" className={`${FIELD} w-full`} />
         <div className={`${CARD} max-h-[55vh] overflow-auto`}>
           {tables.map((t) => (
-            <label key={t.name} className={`flex cursor-pointer items-center gap-2 border-b border-line px-3 py-2 text-sm last:border-0 hover:bg-slate-50 ${focus.includes(t.name) ? "bg-brand-soft" : ""}`}>
+            <label key={t.name} className={`flex cursor-pointer items-center gap-2 border-b border-line px-3 py-2 text-sm last:border-0 hover:bg-white/5 ${focus.includes(t.name) ? "bg-link-soft" : ""}`}>
               <input type="checkbox" checked={focus.includes(t.name)} onChange={() => setFocus((f) => (f.includes(t.name) ? f.filter((x) => x !== t.name) : [...f, t.name]))} />
               <span className="flex-1 truncate font-medium">{t.name}</span>
               <span className="text-xs text-subtle">{t.columns} cols · {t.relations} rel</span>
@@ -210,7 +210,7 @@ function Database({ repoId, refreshKey }: { repoId: number; refreshKey: string }
               <div className="inline-flex rounded-control border border-line-strong bg-page p-0.5" role="group" aria-label="ER diagram renderer">
                 {([["thoth", "Thoth Flow"], ["mermaid", "Mermaid"]] as const).map(([key, label]) => (
                   <button key={key} type="button" aria-pressed={renderer === key} onClick={() => setRenderer(key)}
-                    className={`min-h-7 rounded-md px-2.5 text-xs font-semibold transition-colors ${renderer === key ? "bg-surface text-brand shadow-sm" : "text-muted hover:text-ink"}`}>{label}</button>
+                    className={`min-h-7 rounded-md px-2.5 text-xs font-semibold transition-colors ${renderer === key ? "bg-surface-raised text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{label}</button>
                 ))}
               </div>
             </div>
@@ -234,7 +234,7 @@ function ScanList({ scans }: { scans: Scan[] }) {
           <div className="mt-1.5 text-xs text-muted">
             {new Date(s.started_at).toLocaleString()} · {s.commit_sha?.slice(0, 8) ?? "no git"} · {s.files_changed} files analysed of {s.files_candidate} candidates ({s.files_total} total) · {s.batches_done}/{s.batches_total} batches
           </div>
-          {s.errors.map((e, i) => <div key={i} className="mt-1 text-xs text-red-600">batch {e.batch ?? "-"}: {e.error}</div>)}
+          {s.errors.map((e, i) => <div key={i} className="mt-1 text-xs text-red-300">batch {e.batch ?? "-"}: {e.error}</div>)}
         </div>
       ))}
     </div>

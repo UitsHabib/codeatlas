@@ -61,7 +61,7 @@ export default function DiagramPage() {
             <div className="text-xs text-muted">This usually takes 1–3 minutes. You can leave this page; the result is saved.</div></div>
         </div>
       )}
-      {d?.status === "failed" && <p role="alert" className="rounded-control border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Generation failed: {d.error}</p>}
+      {d?.status === "failed" && <p role="alert" className="rounded-control border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">Generation failed: {d.error}</p>}
       <CostPanel load={() => api.componentCost(componentId)} refreshKey={d?.status} title="AI usage · this diagram" />
       {d?.stale && <p className="rounded-control border border-warn-line bg-warn-bg px-3 py-2 text-sm text-warn-fg">Source files used by this diagram have changed since it was generated. Regenerate to refresh it.</p>}
       {d?.status === "ready" && (
@@ -74,14 +74,14 @@ export default function DiagramPage() {
                 <div className="inline-flex rounded-control border border-line-strong bg-page p-0.5" role="group" aria-label="Flow diagram renderer">
                   {([["thoth", "Thoth Flow"], ["mermaid", "Mermaid"]] as const).map(([key, label]) => (
                     <button key={key} type="button" aria-pressed={renderer === key} onClick={() => setRenderer(key)}
-                      className={`min-h-7 rounded-md px-2.5 text-xs font-semibold transition-colors ${renderer === key ? "bg-surface text-brand shadow-sm" : "text-muted hover:text-ink"}`}>{label}</button>
+                      className={`min-h-7 rounded-md px-2.5 text-xs font-semibold transition-colors ${renderer === key ? "bg-surface-raised text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{label}</button>
                   ))}
                 </div>
               </div>
               {renderer === "thoth"
                 ? <FlowDiagramViewer graph={d.graph} selectedIndex={selectedIndex} onNodeClick={openNode} />
                 : <DiagramViewer code={d.mermaid} onNodeClick={onMermaidNode} />}
-              <p className="mt-2 text-xs text-slate-400">Click a node to open its source. Dashed arrows are asynchronous or inferred (“?”) links. Generated with {d.cli}{d.model ? ` / ${d.model}` : ""}.</p>
+              <p className="mt-2 text-xs text-subtle">Click a node to open its source. Dashed arrows are asynchronous or inferred (“?”) links. Generated with {d.cli}{d.model ? ` / ${d.model}` : ""}.</p>
             </div>
           </div>
           <div className="flex min-w-0 flex-col gap-3">
@@ -97,7 +97,7 @@ export default function DiagramPage() {
               <ul className={`${CARD} m-0 list-none overflow-hidden p-0 text-sm`}>
                 {d.graph.nodes.map((n, i) => (
                   <li key={n.id} className="border-b border-line last:border-0">
-                    <button onClick={() => openNode(i)} className="flex w-full justify-between gap-2 px-4 py-2 text-left transition-colors hover:bg-slate-50">
+                    <button onClick={() => openNode(i)} className="flex w-full justify-between gap-2 px-4 py-2 text-left transition-colors hover:bg-white/5">
                       <span className="truncate">{n.label}</span><span className="text-xs text-subtle">{n.type}</span>
                     </button>
                   </li>

@@ -16,14 +16,14 @@ import { ThothFlow } from "thoth-flow/react";
 import type { DiagramFull, GraphNode } from "./api";
 import { Button, Icon } from "./components/ui";
 
-const SANS = "Inter Variable, ui-sans-serif, system-ui, sans-serif";
-const MONO = "JetBrains Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace";
+const SANS = "Geist Variable, ui-sans-serif, system-ui, sans-serif";
+const MONO = "Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace";
 
-const INK = parseColor("#0e1525");
-const SUBTLE = parseColor("#5b6475");
-const BRAND = parseColor("#3a4bdb");
-const LINE_STRONG = parseColor("#d5dae1");
-const LOD = parseColor("#c7d2fe");
+const INK = parseColor("#e8ebe5");
+const SUBTLE = parseColor("#748078");
+const BRAND = parseColor("#e3b04b");
+const LINE_STRONG = parseColor("#3a463f");
+const LOD = parseColor("#33443a");
 
 type FlowGraph = DiagramFull["graph"];
 type EdgeKind = "sync" | "async" | "db" | "http";
@@ -32,23 +32,23 @@ type NodeStyle = { fill: string; accent: string; radius: number };
 
 // Mirrors the Mermaid class colours in backend/app/mermaid.py so both renderers read the same.
 const NODE_STYLES: Record<string, NodeStyle> = {
-  entrypoint: { fill: "#eff6ff", accent: "#2563eb", radius: 16 },
-  controller: { fill: "#eef2ff", accent: "#4f46e5", radius: 10 },
-  service: { fill: "#f0fdf4", accent: "#16a34a", radius: 10 },
-  repository: { fill: "#fefce8", accent: "#ca8a04", radius: 10 },
-  database: { fill: "#fffbeb", accent: "#b45309", radius: 10 },
-  cache: { fill: "#fff7ed", accent: "#ea580c", radius: 10 },
-  queue: { fill: "#fdf2f8", accent: "#db2777", radius: 10 },
-  external: { fill: "#f3f4f6", accent: "#4b5563", radius: 10 },
-  worker: { fill: "#f0fdfa", accent: "#0d9488", radius: 10 },
-  other: { fill: "#f9fafb", accent: "#6b7280", radius: 10 },
+  entrypoint: { fill: "#182737", accent: "#7ea7e6", radius: 16 },
+  controller: { fill: "#1e2338", accent: "#8c9bf0", radius: 10 },
+  service: { fill: "#172a20", accent: "#7fbf92", radius: 10 },
+  repository: { fill: "#2a2718", accent: "#d7b45a", radius: 10 },
+  database: { fill: "#2e2417", accent: "#e0a35a", radius: 10 },
+  cache: { fill: "#2d2018", accent: "#de8b5a", radius: 10 },
+  queue: { fill: "#2d1b25", accent: "#d887aa", radius: 10 },
+  external: { fill: "#1e2422", accent: "#98a49d", radius: 10 },
+  worker: { fill: "#162a28", accent: "#6fc0b5", radius: 10 },
+  other: { fill: "#1c2320", accent: "#8e9a92", radius: 10 },
 };
 
 const EDGE_STYLES: Record<EdgeKind, { color: string; label: string }> = {
-  sync: { color: "#64748b", label: "sync" },
-  async: { color: "#db2777", label: "async" },
-  db: { color: "#b45309", label: "db" },
-  http: { color: "#2563eb", label: "http" },
+  sync: { color: "#8f9e94", label: "sync" },
+  async: { color: "#d98fa3", label: "async" },
+  db: { color: "#d9a05c", label: "db" },
+  http: { color: "#7fa6e0", label: "http" },
 };
 
 const NODE_H = 62;
@@ -200,7 +200,7 @@ function buildLayout(graph: FlowGraph): Layout {
     ...(e.label ? {
       label: e.label,
       labelStyle: { font: { family: SANS, size: 11 }, color: SUBTLE },
-      labelBgStyle: { fill: "#ffffff", stroke: "#e3e6ec", strokeWidth: 1 },
+      labelBgStyle: { fill: "#1a221d", stroke: "#2f3a34", strokeWidth: 1 },
       labelBgPadding: [5, 3] as const,
       labelBgBorderRadius: 4,
     } : {}),
@@ -235,10 +235,10 @@ export function FlowDiagramViewer({ graph, selectedIndex, onNodeClick }: {
   }, [selectedIndex, layout]);
 
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen());
-  const btn = "inline-flex min-h-8 min-w-8 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-[13px] font-semibold text-body transition-colors hover:bg-slate-50";
+  const btn = "inline-flex min-h-8 min-w-8 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-[13px] font-semibold text-body transition-colors hover:bg-white/5";
 
   return (
-    <div ref={box} className={full ? "flex h-screen flex-col bg-white p-3" : ""}>
+    <div ref={box} className={full ? "flex h-screen flex-col bg-page p-3" : ""}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary" onClick={() => flow.current?.fitView({ padding: 0.15, duration: 250 })}>Fit view</Button>
         <span className="text-xs text-muted">{layout.nodes.length} node{layout.nodes.length === 1 ? "" : "s"} · {layout.edges.length} edge{layout.edges.length === 1 ? "" : "s"}</span>
@@ -263,14 +263,14 @@ export function FlowDiagramViewer({ graph, selectedIndex, onNodeClick }: {
           elementsSelectable
           deleteKeyCode={null}
           edgeLabelMinZoom={0.5}
-          background={{ variant: "dots", gap: 18, size: 1, color: "#d5dae1", bgColor: "#ffffff" }}
-          controls
-          minimap
+          background={{ variant: "dots", gap: 18, size: 1, color: "#26322b", bgColor: "#141b17" }}
+          controls={{ backgroundColor: "#1f2923", color: "#c7d0c8" }}
+          minimap={{ backgroundColor: "#141b17", nodeColor: "#3a493f", maskColor: "rgba(6,10,8,0.65)", maskStrokeColor: "#e3b04b", borderColor: "#2e3933" }}
           onNodeClick={(_event, node) => onNodeClick?.(Number(node.id.slice(1)))}
           style={{ width: "100%", height: "100%" }}
         />
       </div>
-      <p className="mt-2 text-xs text-slate-400">Drag nodes to rearrange · Scroll or use the controls to zoom · Drag the canvas to pan.</p>
+      <p className="mt-2 text-xs text-subtle">Drag nodes to rearrange · Scroll or use the controls to zoom · Drag the canvas to pan.</p>
     </div>
   );
 }

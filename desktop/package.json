@@ -1,0 +1,72 @@
+{
+  "name": "codeatlas-desktop",
+  "productName": "CodeAtlas",
+  "version": "0.1.0",
+  "description": "CodeAtlas desktop app",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:frontend": "npm --prefix ../frontend install --no-audit --no-fund && npm --prefix ../frontend run build",
+    "build:backend": "bash scripts/build-backend.sh",
+    "dist": "npm run build:frontend && npm run build:backend && electron-builder --mac",
+    "dist:dir": "npm run build:frontend && npm run build:backend && electron-builder --mac dir"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.codeatlas.app",
+    "productName": "CodeAtlas",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/backend-dist/codeatlas-backend",
+        "to": "backend"
+      },
+      {
+        "from": "../frontend/dist",
+        "to": "frontend"
+      }
+    ],
+    "asar": true,
+    "afterPack": "scripts/afterPack.cjs",
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "assets/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "NSHighResolutionCapable": true
+      }
+    },
+    "dmg": {
+      "title": "${productName} ${version}"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/UitsHabib/codeatlas.git"
+  },
+  "author": "CodeAtlas"
+}

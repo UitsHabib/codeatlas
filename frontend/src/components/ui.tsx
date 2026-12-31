@@ -10,10 +10,10 @@ export function Spinner({ className = "h-4 w-4" }: { className?: string }) {
 }
 
 const VARIANTS = {
-  primary: "bg-brand text-white hover:bg-brand-hover disabled:bg-brand/45",
-  secondary: "bg-surface text-body border border-line-strong hover:bg-slate-50",
-  danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-600/45",
-  dark: "bg-ink text-white hover:bg-slate-800",
+  primary: "bg-gradient-to-b from-[#f0c472] via-[#e3b04b] to-[#d39a3e] text-brand-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:brightness-110 disabled:opacity-45",
+  secondary: "bg-surface/80 text-body border border-line-strong hover:bg-white/[0.06] hover:text-ink",
+  danger: "bg-red-600 text-white hover:bg-red-500 disabled:bg-red-600/45",
+  dark: "bg-ink text-page hover:bg-ink/90 disabled:bg-ink/45",
 } as const;
 
 export function Button({ loading = false, variant = "primary", size = "md", className = "", disabled, children, ...rest }:
@@ -51,7 +51,7 @@ export function Icon({ name, className = "h-4 w-4" }: { name: IconName; classNam
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-slate-200 ${className}`} />;
+  return <div className={`animate-pulse rounded bg-line ${className}`} />;
 }
 
 const STATUS: Record<string, { label: string; cls: string; dot: string; pulse?: boolean }> = {
@@ -68,23 +68,23 @@ const STATUS: Record<string, { label: string; cls: string; dot: string; pulse?: 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const s = STATUS[status];
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${s?.cls ?? "bg-slate-100 text-slate-700"}`}>
-      <span aria-hidden className={`h-[7px] w-[7px] rounded-full ${s?.dot ?? "bg-slate-400"} ${s?.pulse ? "animate-soft-pulse" : ""}`} />
+    <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${s?.cls ?? "bg-white/5 text-muted"}`}>
+      <span aria-hidden className={`h-[7px] w-[7px] rounded-full ${s?.dot ?? "bg-subtle"} ${s?.pulse ? "animate-soft-pulse" : ""}`} />
       {label ?? s?.label ?? status}
     </span>
   );
 }
 
 const KIND: Record<string, string> = {
-  api: "bg-brand-soft text-brand", worker: "bg-teal-50 text-teal-700", consumer: "bg-pink-50 text-pink-700",
-  scheduler: "bg-amber-50 text-amber-800", other: "bg-slate-100 text-slate-600",
+  api: "bg-link-soft text-link", worker: "bg-emerald-500/15 text-emerald-300", consumer: "bg-pink-500/15 text-pink-300",
+  scheduler: "bg-brand-soft text-brand", other: "bg-slate-500/15 text-slate-300",
 };
 export const KindChip = ({ kind }: { kind: string }) => (
   <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${KIND[kind] ?? KIND.other}`}>{kind}</span>
 );
 
-export const FIELD = "min-h-10 rounded-control border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-subtle";
-export const CARD = "rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(14,21,37,.04)]";
+export const FIELD = "min-h-10 rounded-control border border-line-strong bg-page/70 px-3 text-sm text-ink placeholder:text-subtle transition-colors focus:border-link/70";
+export const CARD = "rounded-card border border-line bg-surface/75 shadow-[0_1px_2px_rgba(0,0,0,0.3)] backdrop-blur-md";
 export const HEADING = "text-xs font-semibold uppercase tracking-[0.08em] text-muted";
 
 export function PageHeader({ title, subtitle, aside }: { title: ReactNode; subtitle?: ReactNode; aside?: ReactNode }) {
@@ -100,7 +100,7 @@ export function PageHeader({ title, subtitle, aside }: { title: ReactNode; subti
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col items-center gap-3 rounded-card border-2 border-dashed border-slate-300 p-10 text-center text-sm text-muted">{children}</div>;
+  return <div className="flex flex-col items-center gap-3 rounded-card border-2 border-dashed border-line-strong p-10 text-center text-sm text-muted">{children}</div>;
 }
 
 export function ProgressBar({ done, total }: { done: number; total: number }) {
@@ -124,13 +124,13 @@ export function MultiSelect({ label, options, selected, onChange }: {
   const toggle = (v: string) => onChange(selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v]);
   return (
     <details ref={ref} className="relative min-w-0">
-      <summary className={`flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-control border px-3 text-sm ${selected.length ? "border-brand bg-brand-soft text-brand" : "border-line-strong bg-surface text-body"}`}>
+      <summary className={`flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-control border px-3 text-sm transition-colors ${selected.length ? "border-link/50 bg-link-soft text-link" : "border-line-strong bg-surface/80 text-body hover:border-line-strong hover:text-ink"}`}>
         {label}{selected.length > 0 && <span className="font-semibold">· {selected.length}</span>}
         <Icon name="chevronDown" className="h-3.5 w-3.5" />
       </summary>
       <div className="absolute left-0 z-20 mt-1 max-h-72 w-56 overflow-auto rounded-control border border-line bg-surface p-1.5 shadow-lg">
         {options.map((o) => (
-          <label key={o.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 text-sm hover:bg-slate-50">
+          <label key={o.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 text-sm hover:bg-white/5">
             <input type="checkbox" checked={selected.includes(o.value)} onChange={() => toggle(o.value)} />
             <span className="min-w-0 break-words">{o.label}</span>
           </label>

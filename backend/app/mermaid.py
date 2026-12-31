@@ -23,11 +23,11 @@ def _shape(node_id: str, label: str, typ: str) -> str:
 
 
 STYLES = {
-    "entrypoint": "fill:#dbeafe,stroke:#2563eb", "controller": "fill:#e0e7ff,stroke:#4f46e5",
-    "service": "fill:#dcfce7,stroke:#16a34a", "repository": "fill:#fef9c3,stroke:#ca8a04",
-    "database": "fill:#fde68a,stroke:#b45309", "cache": "fill:#fed7aa,stroke:#ea580c",
-    "queue": "fill:#fbcfe8,stroke:#db2777", "external": "fill:#e5e7eb,stroke:#4b5563",
-    "worker": "fill:#ccfbf1,stroke:#0d9488", "other": "fill:#f3f4f6,stroke:#6b7280",
+    "entrypoint": "fill:#182737,stroke:#7ea7e6,color:#e8ebe5", "controller": "fill:#1e2338,stroke:#8c9bf0,color:#e8ebe5",
+    "service": "fill:#172a20,stroke:#7fbf92,color:#e8ebe5", "repository": "fill:#2a2718,stroke:#d7b45a,color:#e8ebe5",
+    "database": "fill:#2e2417,stroke:#e0a35a,color:#e8ebe5", "cache": "fill:#2d2018,stroke:#de8b5a,color:#e8ebe5",
+    "queue": "fill:#2d1b25,stroke:#d887aa,color:#e8ebe5", "external": "fill:#1e2422,stroke:#98a49d,color:#e8ebe5",
+    "worker": "fill:#162a28,stroke:#6fc0b5,color:#e8ebe5", "other": "fill:#1c2320,stroke:#8e9a92,color:#e8ebe5",
 }
 
 

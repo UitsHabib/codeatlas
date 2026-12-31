@@ -44,19 +44,19 @@ export function DiagramViewer({ code, onNodeClick, footer }: { code: string; onN
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen());
   const reset = () => setT({ s: 1, x: 0, y: 0 });
 
-  const btn = "inline-flex min-h-8 min-w-8 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-[13px] font-semibold text-body transition-colors hover:bg-slate-50";
+  const btn = "inline-flex min-h-8 min-w-8 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-[13px] font-semibold text-body transition-colors hover:bg-white/5";
   return (
-    <div ref={box} className={full ? "flex h-screen flex-col bg-white p-3" : ""}>
+    <div ref={box} className={full ? "flex h-screen flex-col bg-page p-3" : ""}>
       <div className="mb-2 flex items-center gap-1">
         <button className={btn} onClick={() => zoomAt(1 / 1.25)} title="Zoom out">−</button>
-        <span className="w-14 text-center text-xs text-slate-500">{Math.round(t.s * 100)}%</span>
+        <span className="w-14 text-center text-xs text-subtle">{Math.round(t.s * 100)}%</span>
         <button className={btn} onClick={() => zoomAt(1.25)} title="Zoom in">+</button>
         <button className={btn} onClick={reset} title="Reset zoom and position">Reset</button>
         <button className={`${btn} ml-auto`} onClick={toggleFull}>{full ? "Exit full screen" : "Full screen"}</button>
       </div>
       <div
         ref={view}
-        className={`relative overflow-hidden rounded-card border border-line bg-[radial-gradient(circle,#e3e6ec_1px,transparent_1px)] [background-size:18px_18px] bg-surface ${full ? "flex-1" : "h-[70vh]"} ${drag.current ? "cursor-grabbing" : "cursor-grab"}`}
+        className={`relative overflow-hidden rounded-card border border-line bg-[radial-gradient(circle,#29332d_1px,transparent_1px)] [background-size:18px_18px] bg-surface ${full ? "flex-1" : "h-[70vh]"} ${drag.current ? "cursor-grabbing" : "cursor-grab"}`}
         onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, ox: t.x, oy: t.y, moved: false }; }}
         onPointerMove={(e) => {
           const d = drag.current;
@@ -73,7 +73,7 @@ export function DiagramViewer({ code, onNodeClick, footer }: { code: string; onN
           <Mermaid code={code} onNodeClick={onNodeClick} />
         </div>
       </div>
-      <p className="mt-2 text-xs text-slate-400">Drag to pan · Ctrl/⌘ + scroll or +/− to zoom.{footer}</p>
+      <p className="mt-2 text-xs text-subtle">Drag to pan · Ctrl/⌘ + scroll or +/− to zoom.{footer}</p>
     </div>
   );
 }

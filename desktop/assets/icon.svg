@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#26312a"/>
+      <stop offset="0.55" stop-color="#19211c"/>
+      <stop offset="1" stop-color="#0f1512"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4c66a"/>
+      <stop offset="1" stop-color="#cf9838"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.2" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#4c7357" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#4c7357" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect x="52" y="52" width="920" height="920" rx="210" fill="url(#bg)"/>
+  <rect x="52" y="52" width="920" height="920" rx="210" fill="url(#glow)"/>
+  <rect x="52" y="52" width="920" height="920" rx="210" fill="none" stroke="#36453b" stroke-width="6"/>
+  <g filter="url(#shadow)">
+    <path d="M512 176 848 512 512 848 176 512Z" fill="none" stroke="url(#mark)" stroke-width="52" stroke-linejoin="round"/>
+    <path d="M512 364 660 512 512 660 364 512Z" fill="url(#mark)"/>
+  </g>
+</svg>

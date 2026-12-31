@@ -16,7 +16,7 @@ function Row({ c }: { c: CostCall }) {
       <td className="px-2 py-1.5 text-right tabular-nums">{c.aic != null ? formatAic(c.aic) : dash(claude ? "n/a for Claude" : opencode ? "n/a for OpenCode" : "not reported")}</td>
       <td className="px-2 py-1.5 text-right tabular-nums">{formatTokens(c.input_tokens)}</td>
       <td className="px-2 py-1.5 text-right tabular-nums">{formatTokens(c.output_tokens)}</td>
-      <td className="px-2 py-1.5">{c.status !== "ok" && <span className="rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-700">{c.status}</span>}</td>
+      <td className="px-2 py-1.5">{c.status !== "ok" && <span className="rounded bg-red-500/10 px-1.5 py-0.5 text-xs text-red-300">{c.status}</span>}</td>
     </tr>
   );
 }

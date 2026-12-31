@@ -18,23 +18,23 @@ import { ThothFlow } from "thoth-flow/react";
 import type { ErColumn, ErRelationship, ErTable } from "./api";
 import { Button, Icon } from "./components/ui";
 
-const SANS = "Inter Variable, ui-sans-serif, system-ui, sans-serif";
-const MONO = "JetBrains Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace";
+const SANS = "Geist Variable, ui-sans-serif, system-ui, sans-serif";
+const MONO = "Geist Mono Variable, ui-monospace, SFMono-Regular, Menlo, monospace";
 
-const INK = parseColor("#0e1525");
-const BODY = parseColor("#344054");
-const MUTED = parseColor("#475467");
-const SUBTLE = parseColor("#5b6475");
-const SURFACE = parseColor("#ffffff");
-const LINE = parseColor("#e3e6ec");
-const LINE_STRONG = parseColor("#d5dae1");
-const BRAND = parseColor("#3a4bdb");
-const BRAND_SOFT = parseColor("#f0f2fe");
-const PK = parseColor("#3a4bdb");
-const FK = parseColor("#b45309");
-const EDGE = parseColor("#64748b");
-const EDGE_INFERRED = parseColor("#94a3b8");
-const LOD = parseColor("#c7d2fe");
+const INK = parseColor("#e8ebe5");
+const BODY = parseColor("#c7d0c8");
+const MUTED = parseColor("#97a39a");
+const SUBTLE = parseColor("#748078");
+const SURFACE = parseColor("#18201b");
+const LINE = parseColor("#29332d");
+const LINE_STRONG = parseColor("#3a463f");
+const BRAND = parseColor("#e3b04b");
+const BRAND_SOFT = parseColor("#212c25");
+const PK = parseColor("#e3b04b");
+const FK = parseColor("#8faee8");
+const EDGE = parseColor("#7f8c84");
+const EDGE_INFERRED = parseColor("#5f6d64");
+const LOD = parseColor("#33443a");
 
 const TABLE_WIDTH = 320;
 const HEADER_H = 36;
@@ -310,7 +310,7 @@ function buildLayout(tables: ErTable[], relationships: ErRelationship[], showCol
       data: { inferred: r.inferred, cardinality: r.cardinality },
       label,
       labelStyle: { font: { family: SANS, size: 11 }, color: MUTED },
-      labelBgStyle: { fill: "#ffffff", stroke: "#e3e6ec", strokeWidth: 1 },
+      labelBgStyle: { fill: "#1a221d", stroke: "#2f3a34", strokeWidth: 1 },
       labelBgPadding: [5, 3] as const,
       labelBgBorderRadius: 4,
     };
@@ -335,10 +335,10 @@ export function ErDiagramViewer({ tables, relationships, showColumns }: {
   }, []);
 
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen());
-  const btn = "inline-flex min-h-8 min-w-8 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-[13px] font-semibold text-body transition-colors hover:bg-slate-50";
+  const btn = "inline-flex min-h-8 min-w-8 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-[13px] font-semibold text-body transition-colors hover:bg-white/5";
 
   return (
-    <div ref={box} className={full ? "flex h-screen flex-col bg-white p-3" : ""}>
+    <div ref={box} className={full ? "flex h-screen flex-col bg-page p-3" : ""}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary" onClick={() => flow.current?.fitView({ padding: 0.15, duration: 250 })}>Fit view</Button>
         <span className="text-xs text-muted">{tables.length} table{tables.length === 1 ? "" : "s"} · {relationships.length} relationship{relationships.length === 1 ? "" : "s"}</span>
@@ -363,13 +363,13 @@ export function ErDiagramViewer({ tables, relationships, showColumns }: {
           elementsSelectable
           deleteKeyCode={null}
           edgeLabelMinZoom={0.5}
-          background={{ variant: "dots", gap: 18, size: 1, color: "#d5dae1", bgColor: "#ffffff" }}
-          controls
-          minimap
+          background={{ variant: "dots", gap: 18, size: 1, color: "#26322b", bgColor: "#141b17" }}
+          controls={{ backgroundColor: "#1f2923", color: "#c7d0c8" }}
+          minimap={{ backgroundColor: "#141b17", nodeColor: "#3a493f", maskColor: "rgba(6,10,8,0.65)", maskStrokeColor: "#e3b04b", borderColor: "#2e3933" }}
           style={{ width: "100%", height: "100%" }}
         />
       </div>
-      <p className="mt-2 text-xs text-slate-400">Drag tables to rearrange · Scroll or use the controls to zoom · Drag the canvas to pan.</p>
+      <p className="mt-2 text-xs text-subtle">Drag tables to rearrange · Scroll or use the controls to zoom · Drag the canvas to pan.</p>
     </div>
   );
 }

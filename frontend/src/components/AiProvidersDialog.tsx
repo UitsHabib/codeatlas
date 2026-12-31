@@ -108,7 +108,7 @@ export function AiProvidersDialog({ onClose, onChanged }: { onClose: () => void;
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium text-body">{p.name}</span>
                 <span className="rounded border border-line px-1.5 text-xs text-muted">{p.builtin ? "built-in" : p.kind}</span>
-                <span className={`text-xs ${p.available ? "text-green-700" : "text-red-700"}`}>{p.available ? "found" : "not found on PATH"}</span>
+                <span className={`text-xs ${p.available ? "text-emerald-300" : "text-red-300"}`}>{p.available ? "found" : "not found on PATH"}</span>
                 <span className="ml-auto flex gap-2">
                   <Button size="sm" variant="secondary" onClick={() => test(p.key)} aria-label={`Test ${p.name}`}>Test</Button>
                   {!p.builtin && (<>
@@ -120,7 +120,7 @@ export function AiProvidersDialog({ onClose, onChanged }: { onClose: () => void;
               <p className="mb-0 mt-1 truncate font-mono text-xs text-muted">{p.command}</p>
               {result === "running" && <p className="mb-0 mt-1 text-xs text-muted">Testing…</p>}
               {result && result !== "running" && (
-                <p className={`mb-0 mt-1 flex items-start gap-1 text-xs ${result.ok ? "text-green-700" : "text-red-700"}`}>
+                <p className={`mb-0 mt-1 flex items-start gap-1 text-xs ${result.ok ? "text-emerald-300" : "text-red-300"}`}>
                   <Icon name={result.ok ? "check" : "x"} className="mt-px h-3.5 w-3.5 flex-none" />
                   {result.ok ? `Works — replied: ${result.output}` : `Failed: ${result.error}`}
                 </p>

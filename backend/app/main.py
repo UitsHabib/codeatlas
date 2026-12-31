@@ -4,12 +4,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from typing import Literal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import flows, llm, mermaid, providers, scan as scanner_run, scanner, usage
+from .migrate import run_migrations
 from .config import settings
 from .db import SessionLocal
 from .models import AIProvider, AIUsage, Component, DbTable, Diagram, Repository, Scan, now
@@ -17,6 +20,7 @@ from .models import AIProvider, AIUsage, Component, DbTable, Diagram, Repository
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    run_migrations()
     scanner_run.mark_interrupted()
     flows.mark_interrupted()
     yield
@@ -423,3 +427,29 @@ def get_table(repo_id: int, name: str, s: Session = Depends(db)):
     if t is None:
         raise HTTPException(404, "table not found")
     return {**t, "relationships": [r for r in mermaid.relationships(tables) if name.lower() in (r["child"].lower(), r["parent"].lower())]}
+
+
+# ---- packaged frontend (Electron passes CA_STATIC_DIR; dev uses the Vite server) -------------------------------------
+
+def _mount_static() -> None:
+    static = os.environ.get("CA_STATIC_DIR")
+    if not static:
+        return
+    dist = Path(static).resolve()
+    if not (dist / "index.html").is_file():
+        return
+    assets = dist / "assets"
+    if assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(404, "Not found")
+        candidate = (dist / full_path).resolve()
+        if candidate.is_relative_to(dist) and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(dist / "index.html")
+
+
+_mount_static()
