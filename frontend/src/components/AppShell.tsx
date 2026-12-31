@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Outlet } from "react-router-dom";
 import { AiProvidersDialog } from "./AiProvidersDialog";
+import { LogoMark } from "./Logo";
 import { ProviderProvider, useProvider } from "./ProviderContext";
 import { ToastProvider } from "./Toast";
 
@@ -34,9 +35,7 @@ export default function AppShell() {
           <header className="sticky top-0 z-30 border-b border-line bg-surface/65 backdrop-blur-xl">
             <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-4 px-4 sm:h-[60px] sm:px-6">
               <Link to="/" className="flex items-center gap-2.5 text-ink no-underline">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden className="text-brand">
-                  <path d="M12 2 22 12 12 22 2 12Z" /><path d="M12 7.5 16.5 12 12 16.5 7.5 12Z" fill="currentColor" />
-                </svg>
+                <LogoMark />
                 <span className="text-[15px] font-semibold tracking-tight">CodeAtlas</span>
               </Link>
               <ProviderControls />

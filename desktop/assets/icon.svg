@@ -1,27 +1,58 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#26312a"/>
-      <stop offset="0.55" stop-color="#19211c"/>
-      <stop offset="1" stop-color="#0f1512"/>
+      <stop offset="0" stop-color="#27342c"/>
+      <stop offset="0.52" stop-color="#18211c"/>
+      <stop offset="1" stop-color="#0c120f"/>
     </linearGradient>
-    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f4c66a"/>
-      <stop offset="1" stop-color="#cf9838"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.2" cy="0.2" r="0.8">
-      <stop offset="0" stop-color="#4c7357" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#4c7357" stop-opacity="0"/>
+    <radialGradient id="g1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3f8d5b" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#3f8d5b" stop-opacity="0"/>
     </radialGradient>
-    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
-      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#000000" flood-opacity="0.45"/>
+    <radialGradient id="g2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#4c7fa1" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#4c7fa1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g3" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#835391" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#835391" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g4" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#cf9a43" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#cf9a43" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8d183"/><stop offset="1" stop-color="#dc9f41"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9ac2ff"/><stop offset="1" stop-color="#5a83d9"/>
+    </linearGradient>
+    <linearGradient id="bottom" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#98dcaa"/><stop offset="1" stop-color="#4ca675"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a97bca"/><stop offset="1" stop-color="#dc9fc0"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="26" stdDeviation="30" flood-color="#000000" flood-opacity="0.5"/>
     </filter>
+    <clipPath id="clip"><rect x="52" y="52" width="920" height="920" rx="210"/></clipPath>
   </defs>
   <rect x="52" y="52" width="920" height="920" rx="210" fill="url(#bg)"/>
-  <rect x="52" y="52" width="920" height="920" rx="210" fill="url(#glow)"/>
-  <rect x="52" y="52" width="920" height="920" rx="210" fill="none" stroke="#36453b" stroke-width="6"/>
-  <g filter="url(#shadow)">
-    <path d="M512 176 848 512 512 848 176 512Z" fill="none" stroke="url(#mark)" stroke-width="52" stroke-linejoin="round"/>
-    <path d="M512 364 660 512 512 660 364 512Z" fill="url(#mark)"/>
+  <g clip-path="url(#clip)">
+    <ellipse cx="180" cy="760" rx="560" ry="520" fill="url(#g1)"/>
+    <ellipse cx="850" cy="170" rx="500" ry="460" fill="url(#g2)"/>
+    <ellipse cx="860" cy="880" rx="500" ry="440" fill="url(#g3)"/>
+    <ellipse cx="170" cy="930" rx="430" ry="380" fill="url(#g4)"/>
   </g>
+  <rect x="52" y="52" width="920" height="920" rx="210" fill="none" stroke="#39493f" stroke-width="7"/>
+  <g filter="url(#shadow)">
+    <path d="M512 512 414 414 512 152 610 414Z" fill="url(#top)"/>
+    <path d="M512 512 610 414 872 512 610 610Z" fill="url(#right)"/>
+    <path d="M512 512 610 610 512 872 414 610Z" fill="url(#bottom)"/>
+    <path d="M512 512 414 610 152 512 414 414Z" fill="url(#left)"/>
+  </g>
+  <path d="M512 512 414 414 M512 512 610 414 M512 512 610 610 M512 512 414 610" stroke="#111814" stroke-width="14" stroke-linecap="round" opacity="0.85"/>
+  <path d="M512 440 584 512 512 584 440 512Z" fill="#101713"/>
+  <circle cx="512" cy="512" r="34" fill="#f2c163"/>
 </svg>
