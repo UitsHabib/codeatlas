@@ -44,10 +44,10 @@ export function DiagramViewer({ code, onNodeClick, footer }: { code: string; onN
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen());
   const reset = () => setT({ s: 1, x: 0, y: 0 });
 
-  const btn = "inline-flex min-h-8 min-w-8 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-[13px] font-semibold text-body transition-colors hover:bg-white/5";
+  const btn = "inline-flex min-h-10 min-w-10 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-sm font-semibold text-body transition-colors hover:bg-white/5";
   return (
-    <div ref={box} className={full ? "flex h-screen flex-col bg-page p-3" : ""}>
-      <div className="mb-2 flex items-center gap-1">
+    <div ref={box} className={full ? "flex h-screen flex-col bg-page p-4" : ""}>
+      <div className="mb-4 flex items-center gap-2">
         <button className={btn} onClick={() => zoomAt(1 / 1.25)} title="Zoom out">−</button>
         <span className="w-14 text-center text-xs text-subtle">{Math.round(t.s * 100)}%</span>
         <button className={btn} onClick={() => zoomAt(1.25)} title="Zoom in">+</button>
@@ -73,7 +73,7 @@ export function DiagramViewer({ code, onNodeClick, footer }: { code: string; onN
           <Mermaid code={code} onNodeClick={onNodeClick} />
         </div>
       </div>
-      <p className="mt-2 text-xs text-subtle">Drag to pan · Ctrl/⌘ + scroll or +/− to zoom.{footer}</p>
+      <p className="mt-4 text-xs text-subtle">Drag to pan · Ctrl/⌘ + scroll or +/− to zoom.{footer}</p>
     </div>
   );
 }

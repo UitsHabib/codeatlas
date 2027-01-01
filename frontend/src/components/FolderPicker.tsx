@@ -22,8 +22,8 @@ export function FolderPicker({ onClose, onPick }: { onClose: () => void; onPick:
 
   return (
     <Dialog title="Choose a repository folder" onClose={onClose}>
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-4">
           <Button size="sm" variant="secondary" onClick={() => listing?.parent && load(listing.parent)}
             disabled={!listing?.parent || loading} title="Parent folder">
             <Icon name="arrowLeft" className="h-4 w-4" />Up
@@ -33,26 +33,26 @@ export function FolderPicker({ onClose, onPick }: { onClose: () => void; onPick:
             {listing?.path ?? "Loading…"}
           </div>
         </div>
-        <div className="h-[min(50vh,340px)] overflow-auto rounded-card border border-line">
+        <div className="glass-panel h-[min(50vh,340px)] overflow-auto">
           {loading ? (
             <div className="flex h-full items-center justify-center"><Spinner className="h-5 w-5" /></div>
           ) : error ? (
-            <p className="m-0 p-4 text-sm text-red-300">{error}</p>
+            <p className="m-0 p-4 text-sm text-st-attention-fg">{error}</p>
           ) : listing?.dirs.length ? (
             listing.dirs.map((d) => (
               <button key={d.path} type="button" onClick={() => load(d.path)}
-                className="flex w-full items-center gap-2 border-b border-line px-3 py-2 text-left text-sm transition-colors last:border-0 hover:bg-white/5">
+                className="flex min-h-10 w-full items-center gap-4 border-b border-line px-4 py-4 text-left text-sm transition-colors last:border-0 hover:bg-white/5">
                 <Icon name="folder" className="h-4 w-4 shrink-0 text-link" />
                 <span className="truncate">{d.name}</span>
-                {d.git && <span className="ml-auto shrink-0 rounded-full bg-link-soft px-2 py-0.5 text-[11px] font-semibold text-link">git</span>}
+                {d.git && <span className="ml-auto shrink-0 rounded-full border border-link-ring/40 bg-link-soft px-4 py-1 text-xs font-semibold text-link">git</span>}
               </button>
             ))
           ) : (
             <p className="m-0 p-4 text-center text-sm text-muted">No subfolders.</p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 flex-1 text-xs text-muted">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="min-w-0 flex-1 text-xs leading-5 text-muted">
             {listing?.is_git ? "This folder is a git repository." : "Open folders to look inside, then select the folder to add."}
           </span>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

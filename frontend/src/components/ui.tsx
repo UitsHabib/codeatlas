@@ -10,15 +10,15 @@ export function Spinner({ className = "h-4 w-4" }: { className?: string }) {
 }
 
 const VARIANTS = {
-  primary: "bg-gradient-to-b from-[#f0c472] via-[#e3b04b] to-[#d39a3e] text-brand-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:brightness-110 disabled:opacity-45",
-  secondary: "bg-surface/80 text-body border border-line-strong hover:bg-white/[0.06] hover:text-ink",
+  primary: "bg-gradient-to-b from-[#f0c472] via-[#e3b04b] to-[#d39a3e] text-brand-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_12px_28px_-14px_rgba(227,176,75,0.45)] hover:brightness-110 disabled:opacity-45",
+  secondary: "border border-line-strong bg-surface/70 text-body hover:border-white/10 hover:bg-white/5 hover:text-ink",
   danger: "bg-red-600 text-white hover:bg-red-500 disabled:bg-red-600/45",
   dark: "bg-ink text-page hover:bg-ink/90 disabled:bg-ink/45",
 } as const;
 
 export function Button({ loading = false, variant = "primary", size = "md", className = "", disabled, children, ...rest }:
   ButtonHTMLAttributes<HTMLButtonElement> & { loading?: boolean; variant?: keyof typeof VARIANTS; size?: "sm" | "md" }) {
-  const sz = size === "sm" ? "min-h-8 px-3 py-1 text-[13px]" : "min-h-10 px-4 py-2 text-sm";
+  const sz = size === "sm" ? "min-h-8 px-4 py-1 text-xs" : "min-h-10 px-4 py-2 text-sm";
   return (
     <button type="button" {...rest} disabled={disabled || loading} aria-busy={loading || undefined}
       className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${sz} ${VARIANTS[variant]} ${className}`}>
@@ -51,7 +51,7 @@ export function Icon({ name, className = "h-4 w-4" }: { name: IconName; classNam
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-line ${className}`} />;
+  return <div className={`animate-pulse rounded-card border border-line bg-surface/45 ${className}`} />;
 }
 
 const STATUS: Record<string, { label: string; cls: string; dot: string; pulse?: boolean }> = {
@@ -68,31 +68,34 @@ const STATUS: Record<string, { label: string; cls: string; dot: string; pulse?: 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const s = STATUS[status];
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${s?.cls ?? "bg-white/5 text-muted"}`}>
-      <span aria-hidden className={`h-[7px] w-[7px] rounded-full ${s?.dot ?? "bg-subtle"} ${s?.pulse ? "animate-soft-pulse" : ""}`} />
+    <span className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-white/5 px-4 py-1 text-xs font-semibold ${s?.cls ?? "bg-white/5 text-muted"}`}>
+      <span aria-hidden className={`h-2 w-2 rounded-full ${s?.dot ?? "bg-subtle"} ${s?.pulse ? "animate-soft-pulse" : ""}`} />
       {label ?? s?.label ?? status}
     </span>
   );
 }
 
 const KIND: Record<string, string> = {
-  api: "bg-link-soft text-link", worker: "bg-emerald-500/15 text-emerald-300", consumer: "bg-pink-500/15 text-pink-300",
-  scheduler: "bg-brand-soft text-brand", other: "bg-slate-500/15 text-slate-300",
+  api: "border-link-ring/40 bg-link-soft text-link",
+  worker: "border-emerald-400/20 bg-emerald-500/15 text-emerald-300",
+  consumer: "border-pink-400/20 bg-pink-500/15 text-pink-300",
+  scheduler: "border-brand-ring bg-brand-soft text-brand",
+  other: "border-slate-400/15 bg-slate-500/15 text-slate-300",
 };
 export const KindChip = ({ kind }: { kind: string }) => (
-  <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${KIND[kind] ?? KIND.other}`}>{kind}</span>
+  <span className={`inline-block whitespace-nowrap rounded-full border px-4 py-1 text-xs font-semibold uppercase tracking-wide ${KIND[kind] ?? KIND.other}`}>{kind}</span>
 );
 
-export const FIELD = "min-h-10 rounded-control border border-line-strong bg-page/70 px-3 text-sm text-ink placeholder:text-subtle transition-colors focus:border-link/70";
-export const CARD = "rounded-card border border-line bg-surface/75 shadow-[0_1px_2px_rgba(0,0,0,0.3)] backdrop-blur-md";
-export const HEADING = "text-xs font-semibold uppercase tracking-[0.08em] text-muted";
+export const FIELD = "min-h-10 rounded-control border border-line-strong bg-page/60 px-4 text-sm text-ink placeholder:text-subtle transition-colors hover:border-line-strong focus:border-brand/60 focus:bg-page/80 focus:outline-none";
+export const CARD = "glass-surface";
+export const HEADING = "eyebrow";
 
 export function PageHeader({ title, subtitle, aside }: { title: ReactNode; subtitle?: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
-        <h1 className="m-0 text-[28px] font-bold leading-tight tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1.5 text-sm text-muted">{subtitle}</p>}
+        <h1 className="page-title m-0">{title}</h1>
+        {subtitle && <p className="m-0 mt-2 text-sm leading-6 text-muted">{subtitle}</p>}
       </div>
       {aside}
     </div>
@@ -100,14 +103,14 @@ export function PageHeader({ title, subtitle, aside }: { title: ReactNode; subti
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col items-center gap-3 rounded-card border-2 border-dashed border-line-strong p-10 text-center text-sm text-muted">{children}</div>;
+  return <div className="glass-panel flex flex-col items-center gap-4 border-dashed px-8 py-16 text-center text-sm text-muted">{children}</div>;
 }
 
 export function ProgressBar({ done, total }: { done: number; total: number }) {
   const pct = total ? Math.max(4, (100 * done) / total) : 4;
   return (
-    <div className="h-1.5 overflow-hidden rounded-[3px] bg-line" role="progressbar" aria-valuenow={done} aria-valuemax={total}>
-      <div className="h-full rounded-[3px] bg-brand transition-all duration-500" style={{ width: `${pct}%` }} />
+    <div className="h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={done} aria-valuemax={total}>
+      <div className="h-full rounded-full bg-brand shadow-[0_0_12px_rgba(227,176,75,0.35)] transition-all duration-500" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -123,14 +126,14 @@ export function MultiSelect({ label, options, selected, onChange }: {
   }, []);
   const toggle = (v: string) => onChange(selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v]);
   return (
-    <details ref={ref} className="relative min-w-0">
-      <summary className={`flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-control border px-3 text-sm transition-colors ${selected.length ? "border-link/50 bg-link-soft text-link" : "border-line-strong bg-surface/80 text-body hover:border-line-strong hover:text-ink"}`}>
+    <details ref={ref} className="relative z-40 min-w-0">
+      <summary className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-control border px-4 text-sm transition-colors ${selected.length ? "border-link/50 bg-link-soft text-link" : "border-line-strong bg-surface/70 text-body hover:border-white/10 hover:bg-white/5 hover:text-ink"}`}>
         {label}{selected.length > 0 && <span className="font-semibold">· {selected.length}</span>}
-        <Icon name="chevronDown" className="h-3.5 w-3.5" />
+        <Icon name="chevronDown" className="h-4 w-4" />
       </summary>
-      <div className="absolute left-0 z-20 mt-1 max-h-72 w-56 overflow-auto rounded-control border border-line bg-surface p-1.5 shadow-lg">
+      <div className="absolute left-0 z-50 mt-2 max-h-72 w-56 overflow-auto rounded-card border border-line bg-surface p-2 shadow-2xl">
         {options.map((o) => (
-          <label key={o.value} className="flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 text-sm hover:bg-white/5">
+          <label key={o.value} className="flex min-h-10 cursor-pointer items-center gap-2 rounded-control px-2 text-sm hover:bg-white/5">
             <input type="checkbox" checked={selected.includes(o.value)} onChange={() => toggle(o.value)} />
             <span className="min-w-0 break-words">{o.label}</span>
           </label>

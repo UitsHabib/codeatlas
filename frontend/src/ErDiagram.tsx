@@ -335,11 +335,11 @@ export function ErDiagramViewer({ tables, relationships, showColumns }: {
   }, []);
 
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen());
-  const btn = "inline-flex min-h-8 min-w-8 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-[13px] font-semibold text-body transition-colors hover:bg-white/5";
+  const btn = "inline-flex min-h-10 min-w-10 items-center justify-center rounded-control border border-line-strong bg-surface px-2.5 text-sm font-semibold text-body transition-colors hover:bg-white/5";
 
   return (
-    <div ref={box} className={full ? "flex h-screen flex-col bg-page p-3" : ""}>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+    <div ref={box} className={full ? "flex h-screen flex-col bg-page p-4" : ""}>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary" onClick={() => flow.current?.fitView({ padding: 0.15, duration: 250 })}>Fit view</Button>
         <span className="text-xs text-muted">{tables.length} table{tables.length === 1 ? "" : "s"} · {relationships.length} relationship{relationships.length === 1 ? "" : "s"}</span>
         <button className={`${btn} ml-auto`} onClick={toggleFull}>
@@ -347,7 +347,7 @@ export function ErDiagramViewer({ tables, relationships, showColumns }: {
           <span className="ml-1.5">{full ? "Exit full screen" : "Full screen"}</span>
         </button>
       </div>
-      <div className={`relative overflow-hidden rounded-card border border-line bg-surface ${full ? "min-h-0 flex-1" : "h-[70vh]"}`}>
+      <div className={`relative overflow-hidden glass-panel border border-line ${full ? "min-h-0 flex-1" : "h-[70vh]"}`}>
         <ThothFlow
           key={layout.signature}
           ref={flow}
@@ -369,7 +369,7 @@ export function ErDiagramViewer({ tables, relationships, showColumns }: {
           style={{ width: "100%", height: "100%" }}
         />
       </div>
-      <p className="mt-2 text-xs text-subtle">Drag tables to rearrange · Scroll or use the controls to zoom · Drag the canvas to pan.</p>
+      <p className="mt-4 text-xs text-subtle">Drag tables to rearrange · Scroll or use the controls to zoom · Drag the canvas to pan.</p>
     </div>
   );
 }

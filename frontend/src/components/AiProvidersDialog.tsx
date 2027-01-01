@@ -46,18 +46,18 @@ function ProviderForm({ initial, onSaved, onCancel }: { initial: AiProvider | nu
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-card border border-line p-3">
-      <div className="flex flex-col gap-1.5">
+    <form onSubmit={submit} className="glass-panel flex flex-col gap-4 p-4">
+      <div className="flex flex-col gap-2">
         <label htmlFor={ids[0]} className={LABEL}>Name</label>
         <input id={ids[0]} className={FIELD} value={name} onChange={(e) => setName(e.target.value)} placeholder="Claude (personal)" required />
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <label htmlFor={ids[1]} className={LABEL}>Type</label>
         <select id={ids[1]} className={FIELD} value={kind} onChange={(e) => setKind(e.target.value as AiProviderKind)}>
           {(Object.keys(KIND_LABELS) as AiProviderKind[]).map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
         </select>
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <label htmlFor={ids[2]} className={LABEL}>Command</label>
         <input id={ids[2]} className={`${FIELD} font-mono`} value={command} onChange={(e) => setCommand(e.target.value)}
           placeholder={kind === "custom" ? "opencode run {prompt}" : "claude-personal"} required />
@@ -66,12 +66,12 @@ function ProviderForm({ initial, onSaved, onCancel }: { initial: AiProvider | nu
             : "A binary name or full path. The usual flags are added for you."}
         </p>
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-2">
         <label htmlFor={ids[3]} className={LABEL}>Environment variables (optional)</label>
         <textarea id={ids[3]} className={`${FIELD} py-2 font-mono`} rows={3} value={env} onChange={(e) => setEnv(e.target.value)}
           placeholder="CLAUDE_CONFIG_DIR=/Users/me/.claude-personal" />
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-4">
         <Button type="submit" loading={busy}>{initial ? "Save" : "Add provider"}</Button>
         <Button variant="secondary" onClick={onCancel}>Cancel</Button>
       </div>
@@ -99,17 +99,17 @@ export function AiProvidersDialog({ onClose, onChanged }: { onClose: () => void;
 
   return (
     <Dialog title="AI providers" onClose={onClose}>
-      <p className="m-0 text-sm text-muted">Choose how each AI CLI is launched. Add a second account or any other CLI as a custom provider.</p>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <p className="m-0 text-sm leading-6 text-muted">Choose how each AI CLI is launched. Add a second account or any other CLI as a custom provider.</p>
+      <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {(providers ?? []).map((p) => {
           const result = results[p.key];
           return (
-            <li key={p.key} className="rounded-card border border-line p-3">
+            <li key={p.key} className="glass-panel flex flex-col gap-2 p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium text-body">{p.name}</span>
-                <span className="rounded border border-line px-1.5 text-xs text-muted">{p.builtin ? "built-in" : p.kind}</span>
+                <span className="rounded-full border border-line px-4 py-1 text-xs text-muted">{p.builtin ? "built-in" : p.kind}</span>
                 <span className={`text-xs ${p.available ? "text-emerald-300" : "text-red-300"}`}>{p.available ? "found" : "not found on PATH"}</span>
-                <span className="ml-auto flex gap-2">
+                <span className="ml-auto flex flex-wrap gap-4">
                   <Button size="sm" variant="secondary" onClick={() => test(p.key)} aria-label={`Test ${p.name}`}>Test</Button>
                   {!p.builtin && (<>
                     <Button size="sm" variant="secondary" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}>Edit</Button>
@@ -117,7 +117,7 @@ export function AiProvidersDialog({ onClose, onChanged }: { onClose: () => void;
                   </>)}
                 </span>
               </div>
-              <p className="mb-0 mt-1 truncate font-mono text-xs text-muted">{p.command}</p>
+              <p className="m-0 truncate font-mono text-xs text-muted">{p.command}</p>
               {result === "running" && <p className="mb-0 mt-1 text-xs text-muted">Testing…</p>}
               {result && result !== "running" && (
                 <p className={`mb-0 mt-1 flex items-start gap-1 text-xs ${result.ok ? "text-emerald-300" : "text-red-300"}`}>
@@ -134,7 +134,7 @@ export function AiProvidersDialog({ onClose, onChanged }: { onClose: () => void;
       ) : (
         <Button className="self-start" onClick={() => setEditing("new")}>Add provider</Button>
       )}
-      <div className="flex justify-end border-t border-line pt-3"><Button variant="secondary" onClick={onClose}>Close</Button></div>
+      <div className="flex justify-end border-t border-line pt-4"><Button variant="secondary" onClick={onClose}>Close</Button></div>
     </Dialog>
   );
 }
