@@ -12,14 +12,14 @@ export function SourceView({ repoId, file, line, onClose }: { repoId: number; fi
   useEffect(load, [load]);
 
   return (
-    <div className="rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.25)]">
-      <div className="flex items-center justify-between border-b border-line px-3 py-2 text-sm">
+    <div className="glass-surface">
+      <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-4 text-sm">
         <code className="truncate text-xs">{file}{line ? `:${line}` : ""}</code>
-        <button onClick={onClose} className="ml-2 text-subtle hover:text-ink">✕</button>
+        <button type="button" aria-label="Close source" onClick={onClose} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-subtle transition hover:bg-white/5 hover:text-ink">✕</button>
       </div>
-      {err && <p className="p-3 text-sm text-red-300">{err}</p>}
+      {err && <p className="m-0 p-4 text-sm text-red-300">{err}</p>}
       {src && (
-        <pre className="max-h-[70vh] overflow-auto p-0 text-xs leading-5">
+        <pre className="m-0 max-h-[70vh] overflow-auto p-0 text-xs leading-5">
           {src.code.split("\n").map((l, i) => {
             const n = src.start + i;
             return (

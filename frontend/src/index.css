@@ -57,24 +57,39 @@
 
 html {
   color-scheme: dark;
+  scroll-behavior: smooth;
 }
 
 body {
+  position: relative;
   min-height: 100vh;
-  background-color: var(--color-page);
+  background-color: #0b110e;
   background-image:
-    radial-gradient(1020px 920px at -12% 58%, rgba(67, 142, 90, 0.52), transparent 61%),
-    radial-gradient(780px 600px at 2% 106%, rgba(213, 163, 72, 0.24), transparent 63%),
-    radial-gradient(920px 720px at 102% -4%, rgba(74, 122, 148, 0.36), transparent 61%),
-    radial-gradient(900px 660px at 84% 104%, rgba(130, 76, 146, 0.32), transparent 63%),
-    radial-gradient(700px 460px at 46% 100%, rgba(196, 72, 86, 0.12), transparent 66%),
-    linear-gradient(160deg, #0c1310 0%, #111a15 45%, #0f1612 100%);
+    radial-gradient(1100px 760px at -10% 12%, rgba(67, 142, 90, 0.24), transparent 62%),
+    radial-gradient(920px 650px at 104% 2%, rgba(74, 122, 148, 0.2), transparent 60%),
+    radial-gradient(860px 580px at 82% 104%, rgba(130, 76, 146, 0.14), transparent 64%),
+    radial-gradient(760px 500px at 22% 100%, rgba(213, 163, 72, 0.12), transparent 66%),
+    linear-gradient(160deg, #0a100d 0%, #101914 46%, #0b120f 100%);
   background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "ss01" 1, "cv11" 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(236, 239, 233, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(236, 239, 233, 0.022) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 85% 60% at 50% 0%, #000 15%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 60% at 50% 0%, #000 15%, transparent 78%);
 }
 
 ::selection {
@@ -114,6 +129,56 @@ dialog::backdrop {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse, .animate-soft-pulse, .animate-spin { animation: none !important; }
+}
+
+@layer components {
+  /* Layered glass surfaces: translucent sage surfaces with subtle borders and ambient shadow. */
+  .glass-surface {
+    border-radius: var(--radius-panel);
+    border: 1px solid var(--color-line);
+    background: rgb(23 32 27 / 0.72);
+    box-shadow: 0 24px 64px -32px rgb(0 0 0 / 0.75);
+    backdrop-filter: blur(24px);
+  }
+
+  .glass-panel {
+    border-radius: var(--radius-card);
+    border: 1px solid var(--color-line);
+    background: rgb(23 32 27 / 0.55);
+    backdrop-filter: blur(18px);
+  }
+
+  /* Four-level typography scale */
+  .eyebrow {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--color-muted);
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--color-ink);
+  }
+
+  @media (min-width: 640px) {
+    .page-title {
+      font-size: 1.875rem;
+    }
+  }
+
+  .section-title {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+  }
 }
 
 /* Native select with the arrow inset from the right edge. */

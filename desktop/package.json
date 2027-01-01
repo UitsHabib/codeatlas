@@ -1,7 +1,7 @@
 {
   "name": "codeatlas-desktop",
   "productName": "CodeAtlas",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "CodeAtlas desktop app",
   "private": true,
   "main": "main.cjs",

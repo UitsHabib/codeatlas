@@ -10,6 +10,8 @@ import { CostPanel } from "../components/CostPanel";
 import { ProviderSelect, useProvider } from "../components/ProviderContext";
 import { usePoll } from "../usePoll";
 
+const BACK_LINK = "inline-flex min-h-10 w-fit items-center gap-2 rounded-control border border-line-strong bg-surface/70 px-4 text-sm font-medium text-body no-underline transition hover:border-white/10 hover:bg-white/5 hover:text-ink";
+
 export default function DiagramPage() {
   const { id, cid } = useParams();
   const repoId = Number(id), componentId = Number(cid);
@@ -49,47 +51,51 @@ export default function DiagramPage() {
   const c = d?.component;
   const status = d ? (d.status === "ready" && d.stale ? "stale" : d.status) : "";
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <Link to={`/repos/${repoId}`} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted no-underline hover:text-ink"><Icon name="arrowLeft" />Entry points</Link>
-      <PageHeader title={c?.name ?? <Skeleton className="h-8 w-64" />}
+    <div className="flex min-w-0 flex-col gap-8">
+      <Link to={`/repos/${repoId}`} className={BACK_LINK}><Icon name="arrowLeft" />Entry points</Link>
+      <PageHeader
+        title={c?.name ?? <Skeleton className="h-8 w-64" />}
         subtitle={<span className="font-mono text-xs">{c?.file}{c?.line ? `:${c.line}` : ""}</span>}
-        aside={<div className="flex items-center gap-3">{status && <StatusBadge status={status} />}<ProviderSelect /><Button variant="secondary" onClick={regenerate} disabled={pending}>Regenerate</Button></div>} />
+        aside={<div className="flex flex-wrap items-center gap-4">{status && <StatusBadge status={status} />}<ProviderSelect /><Button variant="secondary" onClick={regenerate} disabled={pending}>Regenerate</Button></div>}
+      />
       {pending && (
-        <div className={`${CARD} flex items-center gap-3 border-brand-ring bg-brand-soft p-4 text-sm text-st-running-fg`}>
+        <div className="glass-surface flex items-center gap-4 border-brand-ring bg-brand-soft/60 p-4 text-sm text-st-running-fg">
           <Spinner className="h-5 w-5" />
-          <div>Tracing the code path… <span className="tabular-nums">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</span>
-            <div className="text-xs text-muted">This usually takes 1–3 minutes. You can leave this page; the result is saved.</div></div>
+          <div className="flex flex-col gap-1">
+            <span>Tracing the code path… <span className="tabular-nums">{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</span></span>
+            <span className="text-xs text-muted">This usually takes 1–3 minutes. You can leave this page; the result is saved.</span>
+          </div>
         </div>
       )}
-      {d?.status === "failed" && <p role="alert" className="rounded-control border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">Generation failed: {d.error}</p>}
+      {d?.status === "failed" && <p role="alert" className="m-0 rounded-control border border-red-400/30 bg-red-500/10 px-4 py-4 text-sm text-red-300">Generation failed: {d.error}</p>}
       <CostPanel load={() => api.componentCost(componentId)} refreshKey={d?.status} title="AI usage · this diagram" />
-      {d?.stale && <p className="rounded-control border border-warn-line bg-warn-bg px-3 py-2 text-sm text-warn-fg">Source files used by this diagram have changed since it was generated. Regenerate to refresh it.</p>}
+      {d?.stale && <p className="m-0 rounded-card border border-warn-line bg-warn-bg px-4 py-4 text-sm text-warn-fg">Source files used by this diagram have changed since it was generated. Regenerate to refresh it.</p>}
       {d?.status === "ready" && (
         <div className="grid gap-4 lg:grid-cols-[1fr_420px]">
-          <div className="flex min-w-0 flex-col gap-3">
-            {d.summary && <p className={`${CARD} m-0 p-4 text-sm leading-relaxed text-body`}>{d.summary}</p>}
-            <div className={`${CARD} p-3`}>
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wide text-subtle">Renderer</span>
-                <div className="inline-flex rounded-control border border-line-strong bg-page p-0.5" role="group" aria-label="Flow diagram renderer">
+          <div className="flex min-w-0 flex-col gap-4">
+            {d.summary && <p className={`${CARD} m-0 p-4 text-sm leading-6 text-body`}>{d.summary}</p>}
+            <div className={`${CARD} p-4`}>
+              <div className="mb-4 flex flex-wrap items-center gap-4">
+                <span className="eyebrow">Renderer</span>
+                <div className="inline-flex rounded-control border border-line-strong bg-page/60 p-1" role="group" aria-label="Flow diagram renderer">
                   {([["thoth", "Thoth Flow"], ["mermaid", "Mermaid"]] as const).map(([key, label]) => (
                     <button key={key} type="button" aria-pressed={renderer === key} onClick={() => setRenderer(key)}
-                      className={`min-h-7 rounded-md px-2.5 text-xs font-semibold transition-colors ${renderer === key ? "bg-surface-raised text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{label}</button>
+                      className={`min-h-8 rounded-control px-4 text-xs font-semibold transition-colors ${renderer === key ? "bg-surface-raised text-ink shadow-sm" : "text-muted hover:text-ink"}`}>{label}</button>
                   ))}
                 </div>
               </div>
               {renderer === "thoth"
                 ? <FlowDiagramViewer graph={d.graph} selectedIndex={selectedIndex} onNodeClick={openNode} />
                 : <DiagramViewer code={d.mermaid} onNodeClick={onMermaidNode} />}
-              <p className="mt-2 text-xs text-subtle">Click a node to open its source. Dashed arrows are asynchronous or inferred (“?”) links. Generated with {d.cli}{d.model ? ` / ${d.model}` : ""}.</p>
+              <p className="mt-4 text-xs text-subtle">Click a node to open its source. Dashed arrows are asynchronous or inferred (“?”) links. Generated with {d.cli}{d.model ? ` / ${d.model}` : ""}.</p>
             </div>
           </div>
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 flex-col gap-4">
             {selected && (
               <div className={`${CARD} p-4 text-sm`}>
                 <div className="font-semibold">{selected.label} <span className="text-xs font-normal text-subtle">({selected.type})</span></div>
-                {selected.summary && <p className="mb-0 mt-1 text-xs text-muted">{selected.summary}</p>}
-                {!selected.file && <p className="mb-0 mt-1 text-xs text-subtle">Not implemented in this repository.</p>}
+                {selected.summary && <p className="mb-0 mt-2 text-xs leading-5 text-muted">{selected.summary}</p>}
+                {!selected.file && <p className="mb-0 mt-2 text-xs text-subtle">Not implemented in this repository.</p>}
               </div>
             )}
             {open && <SourceView repoId={repoId} file={open.file} line={open.line} onClose={() => setOpen(null)} />}
@@ -97,7 +103,7 @@ export default function DiagramPage() {
               <ul className={`${CARD} m-0 list-none overflow-hidden p-0 text-sm`}>
                 {d.graph.nodes.map((n, i) => (
                   <li key={n.id} className="border-b border-line last:border-0">
-                    <button onClick={() => openNode(i)} className="flex w-full justify-between gap-2 px-4 py-2 text-left transition-colors hover:bg-white/5">
+                    <button type="button" onClick={() => openNode(i)} className="flex min-h-10 w-full items-center justify-between gap-4 px-4 py-2 text-left transition-colors hover:bg-white/5">
                       <span className="truncate">{n.label}</span><span className="text-xs text-subtle">{n.type}</span>
                     </button>
                   </li>

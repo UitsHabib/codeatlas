@@ -44,9 +44,23 @@ jobs:
           npm run build:frontend
           npm run build:backend
 
-      - name: Package and publish GitHub release
+      - name: Package app
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac --publish never
+
+      - name: Publish GitHub release
         working-directory: desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npx electron-builder --mac --publish always
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" \
+            "release/CodeAtlas-${VERSION}-arm64.dmg" \
+            "release/CodeAtlas-${VERSION}-arm64.dmg.blockmap" \
+            "release/CodeAtlas-${VERSION}-arm64-mac.zip" \
+            "release/CodeAtlas-${VERSION}-arm64-mac.zip.blockmap" \
+            "release/latest-mac.yml" \
+            --title "$VERSION" \
+            --generate-notes

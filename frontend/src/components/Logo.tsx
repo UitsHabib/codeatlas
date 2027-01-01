@@ -1,7 +1,7 @@
 /** CodeAtlas compass mark: four colour-coded facets (amber / blue / emerald / plum) around a dark pivot. */
-export function LogoMark({ className = "h-[22px] w-[22px]" }: { className?: string }) {
+export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" className={className} aria-hidden>
+    <svg width="32" height="32" viewBox="0 0 24 24" className={className} aria-hidden>
       <defs>
         <linearGradient id="ca-logo-top" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#f7ce7c" /><stop offset="1" stopColor="#dc9f41" />

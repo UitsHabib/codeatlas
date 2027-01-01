@@ -30,7 +30,7 @@ export function ProviderSelect({ className = "" }: { className?: string }) {
   return (
     <div className={className}>
       <select aria-label="AI provider" value={cli} onChange={(e) => setCli(e.target.value)}
-        className="min-h-10 rounded-control border border-line-strong bg-surface px-2 text-sm text-ink">
+        className="min-h-10 rounded-control border border-line-strong bg-page/60 px-4 text-sm text-ink">
         {providers.map((p) => <option key={p.key} value={p.key}>{p.name}{p.available ? "" : " (not found)"}</option>)}
       </select>
     </div>

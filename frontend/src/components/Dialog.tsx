@@ -20,9 +20,9 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     <dialog ref={ref} aria-modal="true" aria-labelledby={titleId}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-auto rounded-card bg-surface p-0 text-ink shadow-xl">
-      <div className="flex flex-col gap-3 p-5">
-        <h2 id={titleId} className="m-0 text-base font-semibold">{title}</h2>
+      className="glass-surface m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-xl overflow-auto p-0 text-ink shadow-2xl">
+      <div className="flex flex-col gap-4 p-6">
+        <h2 id={titleId} className="section-title m-0">{title}</h2>
         {children}
       </div>
     </dialog>
